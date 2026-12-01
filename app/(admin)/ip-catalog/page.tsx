@@ -2,18 +2,12 @@
 
 import { AccessDenied } from "@/components/shared/AccessDenied";
 import { IpCatalogAdminPanel } from "@/components/ip-catalog/IpCatalogAdminPanel";
-import { useAccessControl } from "@/hooks/useAccessControl";
+import { PermissionGuard } from "@/components/shared/PermissionGuard";
+import { IP_ADMISSION_VIEW } from "@/constants/permissions";
 import { useTenantScope } from "@/hooks/useTenantScope";
 
 export default function IpCatalogPage() {
-  const { canViewIpAdmissionBilling } = useAccessControl();
   const { organizationId, isSuperAdmin, isAllOrganizations } = useTenantScope();
-
-  if (!canViewIpAdmissionBilling()) {
-    return (
-      <AccessDenied message="You do not have permission to manage the IP bed catalog." />
-    );
-  }
 
   if (!organizationId && !isSuperAdmin) {
     return (
@@ -34,5 +28,12 @@ export default function IpCatalogPage() {
     );
   }
 
-  return <IpCatalogAdminPanel />;
+  return (
+    <PermissionGuard
+      permission={[IP_ADMISSION_VIEW, "ip_admission:read"]}
+      message="You do not have permission to manage the IP bed catalog."
+    >
+      <IpCatalogAdminPanel />
+    </PermissionGuard>
+  );
 }

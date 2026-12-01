@@ -30,6 +30,7 @@ import {
 } from "@/constants/permissions";
 import { hasPermission } from "@/types/auth.types";
 import { useAuthStore } from "@/store/auth.store";
+import { refreshAuthUserProfile } from "@/services/auth-profile.utils";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { UnsavedChangesDialog } from "@/components/shared/UnsavedChangesDialog";
 import {
@@ -172,7 +173,7 @@ export default function PermissionsPage() {
   const saveMutation = useMutation({
     mutationFn: (permissionIds: string[]) =>
       roleService.assignPermissions(selectedRoleId, permissionIds),
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       setInitialPermissionIds(new Set(selectedPermissionIds));
 
       queryClient.setQueryData(
@@ -180,6 +181,21 @@ export default function PermissionsPage() {
         data,
       );
       toast.success("Permissions saved successfully");
+
+      const currentUser = useAuthStore.getState().user;
+      const currentRoleId =
+        currentUser?.role?.id ||
+        currentUser?.role?._id ||
+        (currentUser as { roleId?: string })?.roleId;
+      if (currentRoleId && currentRoleId === selectedRoleId) {
+        try {
+          await refreshAuthUserProfile();
+        } catch {
+          toast.message(
+            "Permissions saved. Sign out and back in if menu access does not update.",
+          );
+        }
+      }
     },
     onError: (error: any) => {
       toast.error(

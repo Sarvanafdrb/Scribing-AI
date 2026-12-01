@@ -281,13 +281,19 @@ export const useAccessControl = () => {
       return role !== "doctor";
     },
     canViewIpAdmissionBilling: () =>
-      canViewIpAdmissionBilling(user?.permissions || [], isSuperAdmin),
+      isSuperAdmin ||
+      canViewIpAdmissionBilling(user?.permissions || [], isSuperAdmin) ||
+      hasPermission(user, IP_ADMISSION_VIEW, token) ||
+      hasPermission(user, "ip_admission:read", token),
     canEditIpAdmissionBilling: () =>
       canEditIpAdmissionBilling(user?.permissions || [], isSuperAdmin),
     canRecordIpAdmissionPayment: () =>
       canRecordIpAdmissionPayment(user?.permissions || [], isSuperAdmin),
     canViewIpMedicineBillingSummary: () =>
-      canViewIpMedicineBillingSummary(user?.permissions || [], isSuperAdmin),
+      isSuperAdmin ||
+      canViewIpMedicineBillingSummary(user?.permissions || [], isSuperAdmin) ||
+      hasPermission(user, IP_MEDICINE_VIEW, token) ||
+      hasPermission(user, "ip_medicine:read", token),
     canDispenseIpMedicine: () =>
       canDispenseIpMedicineFromPermissions(user?.permissions || [], isSuperAdmin),
     canRecordIpMedicinePayment: () =>

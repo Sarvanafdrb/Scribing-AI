@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useAuthStore } from "@/store/auth.store";
+import { refreshAuthUserProfile } from "@/services/auth-profile.utils";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "/api/backend";
@@ -35,6 +36,16 @@ export const tokenService = {
         const store = useAuthStore.getState();
 
         store.setAuth(store.user, accessToken, newRefreshToken);
+
+        try {
+          await refreshAuthUserProfile();
+          const refreshed = useAuthStore.getState().user;
+          if (refreshed) {
+            store.setAuth(refreshed, accessToken, newRefreshToken);
+          }
+        } catch {
+          // Keep session; permissions refresh retries on next /auth/me validation.
+        }
 
         return accessToken as string;
       } finally {

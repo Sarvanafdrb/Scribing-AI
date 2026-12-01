@@ -2,7 +2,10 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/store/auth.store";
 import { authService } from "@/services/auth.service";
-import { normalizeAuthUser, toPersistedAuthUser } from "@/types/auth.types";
+import {
+  extractUserFromMeResponse,
+  mergeAuthUserFromMePayload,
+} from "@/services/auth-profile.utils";
 
 export const useAuthValidation = () => {
   const { token, setUser, logout, _hasHydrated, isLoading } = useAuthStore();
@@ -19,26 +22,19 @@ export const useAuthValidation = () => {
 
       try {
         const response = await authService.getCurrentUser();
-        const userData = response?.data?.user || response?.user || response?.data;
+        const userData = extractUserFromMeResponse(response);
 
-        if (!userData || !userData.id) {
+        if (!userData?.id) {
           throw new Error("Invalid user response structure");
         }
 
-        setUser(
-          toPersistedAuthUser(
-            normalizeAuthUser({
-              ...userData,
-              isSuperAdmin: Boolean(userData.isSuperAdmin),
-              permissions: userData.permissions || [],
-              organizationName:
-                userData.organizationName || userData.organization?.name,
-              organization: userData.isSuperAdmin
-                ? null
-                : userData.organization,
-            }),
-          ),
+        const merged = mergeAuthUserFromMePayload(
+          userData,
+          useAuthStore.getState().user,
         );
+        if (merged) {
+          setUser(merged);
+        }
       } catch (error: any) {
         const status = error?.response?.status;
         const isNetworkError =

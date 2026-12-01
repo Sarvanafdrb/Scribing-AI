@@ -2,7 +2,7 @@ import { AuthUser, hasPermission, isSuperAdminUser } from "@/types/auth.types";
 
 type RoutePermissionRule = {
   pattern: RegExp;
-  permission: string;
+  permission: string | string[];
   message: string;
 };
 
@@ -180,7 +180,7 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   },
   {
     pattern: /^\/ip-billing(\/|$)/,
-    permission: "IP_ADMISSION_VIEW",
+    permission: ["IP_ADMISSION_VIEW", "ip_admission:read"],
     message: "You do not have permission to view IP admission billing.",
   },
   {
@@ -190,12 +190,12 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   },
   {
     pattern: /^\/ip-catalog(\/|$)/,
-    permission: "IP_ADMISSION_VIEW",
+    permission: ["IP_ADMISSION_VIEW", "ip_admission:read"],
     message: "You do not have permission to manage the IP bed catalog.",
   },
   {
     pattern: /^\/ip-pharmacy(\/|$)/,
-    permission: "IP_MEDICINE_VIEW",
+    permission: ["IP_MEDICINE_VIEW", "ip_medicine:read"],
     message: "You do not have permission to access IP pharmacy.",
   },
 ];
@@ -228,7 +228,10 @@ export function resolveRouteAccess(
     return { allowed: true };
   }
 
-  if (hasPermission(user, rule.permission, token)) {
+  const required = Array.isArray(rule.permission)
+    ? rule.permission
+  : [rule.permission];
+  if (required.some((code) => hasPermission(user, code, token))) {
     return { allowed: true };
   }
 

@@ -48,7 +48,9 @@ import {
   useIpCatalogWards,
 } from "@/hooks/ip-catalog/useIpCatalog";
 import { useIpCatalogMutations } from "@/hooks/ip-catalog/useIpCatalogMutations";
+import { getIpCatalogApiErrorMessage } from "@/services/ip-catalog.service";
 import { useAccessControl } from "@/hooks/useAccessControl";
+import { useTenantScope } from "@/hooks/useTenantScope";
 import { formatPaiseAsInr, rupeesInputToPaise } from "@/utils/ip-money.utils";
 import type { IpCatalogWard } from "@/types/ip-catalog.types";
 
@@ -68,6 +70,7 @@ const statusBadge = (status: string) => {
 };
 
 export function IpCatalogAdminPanel() {
+  const { organizationName } = useTenantScope();
   const { canEditIpAdmissionBilling, canViewPatients } = useAccessControl();
   const canEdit = canEditIpAdmissionBilling();
   const canShowPatient = canViewPatients();
@@ -376,6 +379,31 @@ export function IpCatalogAdminPanel() {
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8">
                       Loading…
+                    </TableCell>
+                  </TableRow>
+                ) : wardsQuery.isError ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={8}
+                      className="text-center py-8 text-destructive text-sm"
+                    >
+                      {getIpCatalogApiErrorMessage(
+                        wardsQuery.error,
+                        "Could not load wards.",
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ) : wards.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={8}
+                      className="text-center py-8 text-muted-foreground text-sm"
+                    >
+                      No wards for{" "}
+                      {organizationName?.trim() || "this organization"}.
+                      {canEdit
+                        ? " Add a ward, or ask your admin to fix ward organizationId in the database if rows were created before the catalog scope fix."
+                        : null}
                     </TableCell>
                   </TableRow>
                 ) : (

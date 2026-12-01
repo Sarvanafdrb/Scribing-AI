@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,16 @@ import {
   buildIpPharmacyDispenseRequest,
   validateIpPharmacyDispenseQuantity,
 } from "@/utils/ip-pharmacy-dispense.utils";
+import { ipPharmacyInventoryService } from "@/services/ip-pharmacy-inventory.service";
+import { useAccessControl } from "@/hooks/useAccessControl";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 type IpPharmacyDispenseDialogProps = {
   open: boolean;
@@ -52,7 +62,10 @@ export function IpPharmacyDispenseDialog({
   canDispense,
 }: IpPharmacyDispenseDialogProps) {
   const queryClient = useQueryClient();
+  const { organizationId, hasPermission } = useAccessControl();
   const [quantityInput, setQuantityInput] = useState("");
+  const [batchId, setBatchId] = useState("");
+  const [batchOverrideReason, setBatchOverrideReason] = useState("");
 
   useEffect(() => {
     if (open && row) {
@@ -60,8 +73,47 @@ export function IpPharmacyDispenseDialog({
     }
     if (!open) {
       setQuantityInput("");
+      setBatchId("");
+      setBatchOverrideReason("");
     }
   }, [open, row]);
+
+  const parsedQty = useMemo(() => {
+    const n = Number(quantityInput);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }, [quantityInput]);
+
+  const canViewStock =
+    hasPermission("IP_PHARMACY_STOCK_VIEW") ||
+    hasPermission("IP_MEDICINE_VIEW");
+
+  const fefoQuery = useQuery({
+    queryKey: [
+      "ip-pharmacy-fefo",
+      organizationId,
+      row?.medicineId,
+      parsedQty,
+    ],
+    queryFn: () =>
+      ipPharmacyInventoryService.fetchFefoBatches(
+        organizationId,
+        row!.medicineId!,
+        parsedQty,
+      ),
+    enabled: Boolean(
+      open &&
+        row?.medicineId &&
+        organizationId &&
+        canViewStock &&
+        parsedQty > 0,
+    ),
+    staleTime: 15_000,
+  });
+
+  const fefoPreferredId = fefoQuery.data?.[0]?._id ?? "";
+  const selectedBatchId = batchId || fefoPreferredId;
+  const showOverrideReason =
+    Boolean(batchId) && batchId !== fefoPreferredId && batchId.length > 0;
 
   const operationKey = useMemo(() => {
     if (!row) return "";
@@ -117,6 +169,9 @@ export function IpPharmacyDispenseDialog({
         opKey,
         IP_MEDICINE_CLIENT_REF_PREFIX.dispense,
       );
+      if (showOverrideReason && !batchOverrideReason.trim()) {
+        throw new Error("Provide a reason when overriding the FEFO batch.");
+      }
       return ipMedicineBillingService.confirmDispense(
         encounterId,
         buildIpPharmacyDispenseRequest({
@@ -124,6 +179,10 @@ export function IpPharmacyDispenseDialog({
           prescriptionLineId: row.prescriptionLineId,
           quantity: validation.quantity,
           clientReferenceId,
+          medicineBatchId: selectedBatchId || undefined,
+          batchOverrideReason: showOverrideReason
+            ? batchOverrideReason
+            : undefined,
         }),
       );
     },
@@ -195,6 +254,38 @@ export function IpPharmacyDispenseDialog({
                 <dd>{formatPaiseAsInr(row.unitPricePaise)}</dd>
               </div>
             </dl>
+            {row.medicineId && fefoQuery.data?.length ? (
+              <div className="space-y-2">
+                <Label>Batch (FEFO)</Label>
+                <Select
+                  value={selectedBatchId}
+                  onValueChange={(value) => setBatchId(value)}
+                  disabled={pending}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select batch" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {fefoQuery.data.map((b) => (
+                      <SelectItem key={b._id} value={b._id}>
+                        {b.batchNumber} · exp{" "}
+                        {new Date(b.expiryDate).toLocaleDateString()} · qty{" "}
+                        {b.availableQuantity}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {showOverrideReason ? (
+                  <Textarea
+                    placeholder="Reason for non-FEFO batch"
+                    value={batchOverrideReason}
+                    onChange={(e) => setBatchOverrideReason(e.target.value)}
+                    disabled={pending}
+                    rows={2}
+                  />
+                ) : null}
+              </div>
+            ) : null}
             <div className="space-y-2">
               <Label htmlFor="dispense-qty">Dispense quantity</Label>
               <Input

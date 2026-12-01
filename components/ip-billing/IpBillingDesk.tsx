@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, AlertCircle } from "lucide-react";
@@ -30,6 +31,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { AccessDenied } from "@/components/shared/AccessDenied";
+import { AssignCatalogBedDialog } from "@/components/ip-billing/AssignCatalogBedDialog";
+import { TransferCatalogBedDialog } from "@/components/ip-billing/TransferCatalogBedDialog";
+import { IpRunningAccountSection } from "@/components/ip-billing/IpRunningAccountSection";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { patientService } from "@/services/patient.service";
 import {
@@ -46,6 +51,8 @@ import {
   buildRoomRentCorrectionPayload,
   buildChargeAllocationTargets,
   extractSnapshotStoredInvoice,
+  formatIpEncounterStatusLabel,
+  isActiveIpAdmissionEncounterStatus,
   pickLatestStatementRevision,
   snapshotFinancialsDifferFromLive,
   sumCorrectionsForCharge,
@@ -232,11 +239,14 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
     canViewIpAdmissionBilling,
     canEditIpAdmissionBilling,
     canRecordIpAdmissionPayment,
+    canViewIpMedicineBillingSummary,
   } = useAccessControl();
 
   const [correctionCharge, setCorrectionCharge] =
     useState<IpRoomRentCharge | null>(null);
   const [correctionOpen, setCorrectionOpen] = useState(false);
+  const [assignCatalogOpen, setAssignCatalogOpen] = useState(false);
+  const [transferCatalogOpen, setTransferCatalogOpen] = useState(false);
 
   const enabled = Boolean(encounterId) && canViewIpAdmissionBilling();
 
@@ -306,9 +316,14 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
   const generateRentMutation = useMutation({
     mutationFn: () => ipAdmissionBillingService.generateRoomRent(encounterId, {}),
     onSuccess: (data) => {
+      const warningNote =
+        data.warnings?.length ? ` ${data.warnings.join(" ")}` : "";
       toast.success(
-        `Room rent: ${data.created.length} new charge(s), ${data.idempotentCount} skipped (idempotent).`,
+        `Room rent: ${data.created.length} new charge(s), ${data.idempotentCount} skipped (idempotent).${warningNote}`,
       );
+      if (data.warnings?.length) {
+        data.warnings.forEach((w) => toast.warning(w));
+      }
       queryClient.invalidateQueries({
         queryKey: invalidateIpAdmissionBillingEncounter(encounterId),
       });
@@ -367,9 +382,7 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
 
   if (!canViewIpAdmissionBilling()) {
     return (
-      <div className="glass rounded-3xl p-8 text-center text-muted-foreground">
-        You do not have permission to view IP admission billing.
-      </div>
+      <AccessDenied message="You do not have permission to view IP admission billing." />
     );
   }
 
@@ -397,12 +410,101 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
   const patientName = patientQuery.data
     ? getPatientFullName(patientQuery.data)
     : invoice.patientId;
+  const admissionWritesEnabled = isActiveIpAdmissionEncounterStatus(
+    invoice.encounterStatus,
+  );
 
   return (
     <div className="space-y-8">
+      {invoice.billingWarnings?.length ? (
+        <Alert className="border-amber-500/50 bg-amber-500/10 text-foreground">
+          <AlertCircle className="text-amber-600" />
+          <AlertTitle>Billing integrity notices</AlertTitle>
+          <AlertDescription className="space-y-1 text-foreground/90">
+            {invoice.billingWarnings.map((w) => (
+              <p key={w}>{w}</p>
+            ))}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {invoice.catalogAllocationStatus === "legacy_unallocated" &&
+      canEditIpAdmissionBilling() ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => setAssignCatalogOpen(true)}>
+            Assign catalog bed
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Legacy admission — clinical ward/bed only until a catalog bed is
+            assigned.
+          </span>
+        </div>
+      ) : null}
+      {activeAllocation &&
+      admissionWritesEnabled &&
+      canEditIpAdmissionBilling() ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setTransferCatalogOpen(true)}
+          >
+            Transfer bed
+          </Button>
+        </div>
+      ) : null}
+      {!admissionWritesEnabled ? (
+        <Alert className="border-amber-500/50 bg-amber-500/10 text-foreground">
+          <AlertCircle className="text-amber-600" />
+          <AlertTitle>Clinically discharged admission</AlertTitle>
+          <AlertDescription className="text-foreground/90">
+            Admission payments, new other charges, and room rent generation require
+            an active inpatient admission. You can still view the live invoice,
+            record discharge financial snapshots, and correct room rent when
+            permitted.
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <section className="glass rounded-3xl p-6">
-        <h2 className="text-lg font-semibold">Admission summary</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Admission summary</h2>
+          {canViewIpMedicineBillingSummary() ? (
+            <Button size="sm" variant="outline" asChild>
+              <Link href={`/ip-pharmacy/encounters/${encounterId}`}>
+                Open IP pharmacy desk
+              </Link>
+            </Button>
+          ) : null}
+        </div>
         <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-sm">
+          {invoice.encounterStatus ? (
+            <div>
+              <dt className="text-muted-foreground">Encounter status</dt>
+              <dd>
+                <Badge variant="secondary">
+                  {formatIpEncounterStatusLabel(invoice.encounterStatus)}
+                </Badge>
+              </dd>
+            </div>
+          ) : null}
+          {invoice.clinicalDischargedAt ? (
+            <div>
+              <dt className="text-muted-foreground">Clinical discharge</dt>
+              <dd className="text-xs">
+                {new Date(invoice.clinicalDischargedAt).toLocaleString()}
+                {invoice.clinicalDischargeDisposition
+                  ? ` · ${invoice.clinicalDischargeDisposition}`
+                  : ""}
+              </dd>
+            </div>
+          ) : null}
+          <div>
+            <dt className="text-muted-foreground">Financial statement</dt>
+            <dd className="text-xs">
+              {invoice.financialStatementFinalized
+                ? `Finalized ${invoice.financialStatementFinalizedAt ? new Date(invoice.financialStatementFinalizedAt).toLocaleString() : ""}`
+                : "Not finalized — preview/finalize below when finance is ready"}
+            </dd>
+          </div>
           <div>
             <dt className="text-muted-foreground">Patient</dt>
             <dd className="font-medium">{patientName}</dd>
@@ -412,13 +514,30 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
             <dd className="font-mono text-xs">{encounterId}</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Billing bed</dt>
+            <dt className="text-muted-foreground">Clinical ward / bed</dt>
+            <dd>
+              {invoice.allocationSummary?.clinicalWard
+                ? `${invoice.allocationSummary.clinicalWard} / ${invoice.allocationSummary.clinicalBed ?? "—"}`
+                : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Catalog bed</dt>
             <dd>
               {activeAllocation
                 ? `${activeAllocation.wardNameSnapshot} / ${activeAllocation.roomNumberSnapshot} / ${activeAllocation.bedLabelSnapshot}`
-                : "No catalog allocation — clinical ward/bed may differ"}
+                : "No catalog allocation — legacy admission"}
             </dd>
           </div>
+          {invoice.allocationSummary?.status === "clinical_catalog_mismatch" ? (
+            <div className="sm:col-span-2">
+              <dt className="text-muted-foreground">Allocation note</dt>
+              <dd className="text-xs text-amber-800">
+                Clinical and catalog bed details differ. Room rent uses the
+                catalog allocation when present.
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt className="text-muted-foreground">Admission (allocation)</dt>
             <dd>
@@ -517,10 +636,12 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
         </dl>
       </section>
 
+      <IpRunningAccountSection encounterId={encounterId} />
+
       <section className="glass rounded-3xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Room rent</h2>
-          {canEditIpAdmissionBilling() ? (
+          {canEditIpAdmissionBilling() && admissionWritesEnabled ? (
             <Button
               size="sm"
               disabled={generateRentMutation.isPending}
@@ -624,8 +745,14 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
         </div>
       </section>
 
-      <IpOtherChargesSection encounterId={encounterId} />
-      <IpPaymentsSection encounterId={encounterId} />
+      <IpOtherChargesSection
+        encounterId={encounterId}
+        admissionWritesEnabled={admissionWritesEnabled}
+      />
+      <IpPaymentsSection
+        encounterId={encounterId}
+        admissionWritesEnabled={admissionWritesEnabled}
+      />
 
       <section className="glass rounded-3xl p-6 space-y-4">
         <div>
@@ -772,11 +899,27 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
             : 0
         }
       />
+      <AssignCatalogBedDialog
+        encounterId={encounterId}
+        open={assignCatalogOpen}
+        onOpenChange={setAssignCatalogOpen}
+      />
+      <TransferCatalogBedDialog
+        encounterId={encounterId}
+        open={transferCatalogOpen}
+        onOpenChange={setTransferCatalogOpen}
+      />
     </div>
   );
 }
 
-function IpOtherChargesSection({ encounterId }: { encounterId: string }) {
+function IpOtherChargesSection({
+  encounterId,
+  admissionWritesEnabled,
+}: {
+  encounterId: string;
+  admissionWritesEnabled: boolean;
+}) {
   const queryClient = useQueryClient();
   const { canEditIpAdmissionBilling } = useAccessControl();
   const [open, setOpen] = useState(false);
@@ -842,7 +985,7 @@ function IpOtherChargesSection({ encounterId }: { encounterId: string }) {
     <section className="glass rounded-3xl p-6 space-y-4">
       <div className="flex flex-wrap justify-between gap-2">
         <h2 className="text-lg font-semibold">Other charges</h2>
-        {canEditIpAdmissionBilling() ? (
+        {canEditIpAdmissionBilling() && admissionWritesEnabled ? (
           <Button size="sm" onClick={() => setOpen(true)}>
             Add charge
           </Button>
@@ -877,6 +1020,7 @@ function IpOtherChargesSection({ encounterId }: { encounterId: string }) {
                 </TableCell>
                 <TableCell className="text-right">
                   {canEditIpAdmissionBilling() &&
+                  admissionWritesEnabled &&
                   row.status === "active" &&
                   row.allocatedPaise === 0 ? (
                     <Button
@@ -1027,7 +1171,13 @@ function IpOtherChargesSection({ encounterId }: { encounterId: string }) {
     </section>
   );
 }
-function IpPaymentsSection({ encounterId }: { encounterId: string }) {
+function IpPaymentsSection({
+  encounterId,
+  admissionWritesEnabled,
+}: {
+  encounterId: string;
+  admissionWritesEnabled: boolean;
+}) {
   const queryClient = useQueryClient();
   const { canRecordIpAdmissionPayment, canViewIpAdmissionBilling } =
     useAccessControl();
@@ -1182,7 +1332,7 @@ function IpPaymentsSection({ encounterId }: { encounterId: string }) {
               </span>
             </span>
           ) : null}
-          {canRecordIpAdmissionPayment() ? (
+          {canRecordIpAdmissionPayment() && admissionWritesEnabled ? (
             <Button size="sm" onClick={openPaymentDialog}>
               Record payment
             </Button>

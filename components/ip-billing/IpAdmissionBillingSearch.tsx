@@ -101,8 +101,13 @@ export function IpAdmissionBillingSearch() {
                         </div>
                       ) : null}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="space-y-1">
                       <Badge variant="secondary">{row.status}</Badge>
+                      {row.legacyUnallocated ? (
+                        <Badge variant="outline" className="block w-fit text-xs">
+                          Legacy bed
+                        </Badge>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-sm">
                       {[row.ward, row.bed].filter(Boolean).join(" · ") || "—"}

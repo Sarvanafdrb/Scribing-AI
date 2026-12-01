@@ -20,6 +20,8 @@ export const ipAdmissionBillingKeys = {
     [...ipAdmissionBillingKeys.encounter(encounterId), "discharge"] as const,
   revisions: (encounterId: string) =>
     [...ipAdmissionBillingKeys.encounter(encounterId), "revisions"] as const,
+  runningAccount: (encounterId: string) =>
+    [...ipAdmissionBillingKeys.encounter(encounterId), "running-account"] as const,
 };
 
 export const invalidateIpAdmissionBillingEncounter = (

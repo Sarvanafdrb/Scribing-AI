@@ -2,6 +2,24 @@ import type { CorrectRoomRentInput } from "@/types/ip-admission-billing.types";
 
 export const MIN_CLIENT_REFERENCE_LENGTH = 8;
 
+/** Mirrors backend `ADMITTED_IP_STATUSES` for admission billing write actions. */
+export const ACTIVE_IP_ADMISSION_STATUSES = [
+  "admitted",
+  "under_treatment",
+  "ready_for_discharge",
+  "active",
+] as const;
+
+export const isActiveIpAdmissionEncounterStatus = (
+  status?: string | null,
+): boolean => {
+  if (!status) return true;
+  return (ACTIVE_IP_ADMISSION_STATUSES as readonly string[]).includes(status);
+};
+
+export const formatIpEncounterStatusLabel = (status: string): string =>
+  status.replace(/_/g, " ");
+
 export const validateRoomRentCorrectionForm = (input: {
   reason: string;
   clientReferenceId: string;

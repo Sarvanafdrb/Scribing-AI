@@ -99,6 +99,9 @@ export interface RoundSchedule {
   assignedDoctor?: EncounterDoctor | null;
   completedDoctor?: EncounterDoctor | null;
   completedAt?: string | null;
+  startedAt?: string | null;
+  skipReason?: string | null;
+  skippedAt?: string | null;
   isCurrent?: boolean;
   isDone?: boolean;
   createdAt?: string;
@@ -150,9 +153,32 @@ export interface EncounterBundle {
   currentSessionId: string;
 }
 
+export interface IpRoundListItem {
+  id: string;
+  encounterId: string;
+  dateKey: string;
+  roundNumber: number;
+  roundName: string;
+  roundType: string;
+  status: RoundScheduleStatus;
+  scheduledTime?: string | null;
+  startedAt?: string | null;
+  consultationId?: string | null;
+  assignedDoctorId?: string | null;
+  completedDoctorId?: string | null;
+  completedAt?: string | null;
+  skipReason?: string | null;
+  skippedAt?: string | null;
+  patientName?: string | null;
+  patientCode?: string | null;
+  ward?: string | null;
+  bed?: string | null;
+}
+
 export interface AdmitPatientData {
-  ward: string;
-  bed: string;
+  ward?: string;
+  bed?: string;
+  catalogBedId?: string;
   reason?: string;
   attendingDoctorId: string;
   admittedAt?: string;

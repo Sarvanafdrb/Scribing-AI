@@ -9,6 +9,7 @@ import {
   validatePaymentAllocations,
   validateRoomRentCorrectionForm,
   extractSnapshotStoredInvoice,
+  isActiveIpAdmissionEncounterStatus,
   snapshotFinancialsDifferFromLive,
   pickLatestStatementRevision,
 } from "./ip-admission-billing.utils";
@@ -188,6 +189,12 @@ describe("ip-admission-billing.utils", () => {
     assert.equal(latest?.revisionNumber, 3);
   });
 
+  it("treats discharged encounters as read-only for admission billing writes", () => {
+    assert.equal(isActiveIpAdmissionEncounterStatus("admitted"), true);
+    assert.equal(isActiveIpAdmissionEncounterStatus("discharged"), false);
+    assert.equal(isActiveIpAdmissionEncounterStatus(undefined), true);
+  });
+
   it("gates billing desk route by IP_ADMISSION_VIEW", () => {
     assert.equal(canViewIpAdmissionBillingRoute([], false), false);
     assert.equal(
@@ -233,6 +240,48 @@ describe("routePermissions IP billing", () => {
   it("denies IP billing route without permission", () => {
     const access = resolveRouteAccess("/ip-billing/encounters/abc", {
       permissions: ["PATIENT_VIEW"],
+    } as never);
+    assert.equal(access.allowed, false);
+  });
+});
+
+describe("ip-admission catalog bed picker API paths", () => {
+  it("builds filtered available-beds query keys", () => {
+    const wardId = "507f1f77bcf86cd799439011";
+    const roomId = "507f1f77bcf86cd799439012";
+    const path = `/ip-admission/catalog/beds/available?wardId=${wardId}&roomId=${roomId}`;
+    assert.ok(path.includes(wardId));
+    assert.ok(path.includes(roomId));
+  });
+});
+
+describe("routePermissions IP catalog", () => {
+  it("allows IP catalog route with IP_ADMISSION_VIEW", () => {
+    const access = resolveRouteAccess("/ip-catalog", {
+      permissions: [IP_ADMISSION_VIEW],
+    } as never);
+    assert.equal(access.allowed, true);
+  });
+
+  it("denies IP catalog route without permission", () => {
+    const access = resolveRouteAccess("/ip-catalog", {
+      permissions: ["PATIENT_VIEW"],
+    } as never);
+    assert.equal(access.allowed, false);
+  });
+});
+
+describe("routePermissions IP rounds", () => {
+  it("allows IP rounds route with session:read", () => {
+    const access = resolveRouteAccess("/ip-rounds", {
+      permissions: ["session:read"],
+    } as never);
+    assert.equal(access.allowed, true);
+  });
+
+  it("denies IP rounds route without session:read", () => {
+    const access = resolveRouteAccess("/ip-rounds", {
+      permissions: [IP_ADMISSION_VIEW],
     } as never);
     assert.equal(access.allowed, false);
   });

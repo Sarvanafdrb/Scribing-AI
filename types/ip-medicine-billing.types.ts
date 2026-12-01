@@ -140,6 +140,8 @@ export type ConfirmIpMedicineDispenseInput = {
   quantity: number;
   clientReferenceId: string;
   dispensedAt?: string | Date;
+  medicineBatchId?: string;
+  batchOverrideReason?: string;
 };
 
 /** Raw charge/dispense/payment documents returned on mutations (normalized to string ids in service). */
@@ -223,6 +225,7 @@ export type RecordIpMedicineReturnInput = {
   quantity: number;
   clientReferenceId: string;
   notes?: string;
+  stockRestoreMode?: "saleable" | "quarantine" | "none";
 };
 
 export type RecordIpMedicineReturnResult = {

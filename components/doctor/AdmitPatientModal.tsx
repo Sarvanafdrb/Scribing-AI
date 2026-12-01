@@ -21,6 +21,8 @@ import { roleService } from "@/services/role.service";
 import type { Session, SessionUser } from "@/types/session.types";
 import type { AuthUser } from "@/types/auth.types";
 import { formatDateTimeLocalInput } from "@/utils/datetime.utils";
+import { useAccessControl } from "@/hooks/useAccessControl";
+import { IpCatalogBedPicker } from "@/components/ip-admission/IpCatalogBedPicker";
 
 const resolveEntityId = (value: unknown): string => {
   if (!value) return "";
@@ -69,6 +71,8 @@ export function AdmitPatientModal({
   const [admittedAt, setAdmittedAt] = useState(() =>
     formatDateTimeLocalInput(),
   );
+  const [catalogBedId, setCatalogBedId] = useState("");
+  const { canEditIpAdmissionBilling } = useAccessControl();
 
   const preferredDoctorId = useMemo(
     () => getSessionAttendingDoctorId(session, user),
@@ -158,8 +162,9 @@ export function AdmitPatientModal({
   const admitMutation = useMutation({
     mutationFn: () =>
       encounterService.admitPatient(sessionId, {
-        ward: ward.trim(),
-        bed: bed.trim(),
+        ward: ward.trim() || undefined,
+        bed: bed.trim() || undefined,
+        catalogBedId: catalogBedId || undefined,
         reason: reason.trim() || undefined,
         attendingDoctorId,
         admittedAt: admittedAt
@@ -194,7 +199,9 @@ export function AdmitPatientModal({
   });
 
   const canSubmit =
-    ward.trim() && bed.trim() && attendingDoctorId && !admitMutation.isPending;
+    attendingDoctorId &&
+    !admitMutation.isPending &&
+    (Boolean(catalogBedId) || (ward.trim() && bed.trim()));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -207,19 +214,39 @@ export function AdmitPatientModal({
         </DialogHeader>
 
         <div className="space-y-3 py-2">
-          <Field label="Ward">
+          {canEditIpAdmissionBilling() ? (
+            <Field label="Catalog bed (admission staff)">
+              <IpCatalogBedPicker
+                value={catalogBedId}
+                onChange={setCatalogBedId}
+                enabled={open}
+                onBedSelected={(bed) => {
+                  if (bed) {
+                    setWard(bed.wardName);
+                    setBed(`${bed.roomNumber}/${bed.bedLabel}`);
+                  }
+                }}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Requires IP admission edit permission. Doctors without this
+                permission can admit with clinical ward/bed only; staff assign
+                catalog beds from IP billing.
+              </p>
+            </Field>
+          ) : null}
+          <Field label="Clinical ward (display)">
             <input
               value={ward}
               onChange={(e) => setWard(e.target.value)}
-              placeholder="e.g. A12"
+              placeholder={catalogBedId ? "Optional if catalog bed selected" : "e.g. A12"}
               className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-400"
             />
           </Field>
-          <Field label="Bed">
+          <Field label="Clinical bed (display)">
             <input
               value={bed}
               onChange={(e) => setBed(e.target.value)}
-              placeholder="e.g. 08"
+              placeholder={catalogBedId ? "Optional if catalog bed selected" : "e.g. 08"}
               className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-400"
             />
           </Field>

@@ -26,6 +26,8 @@ import {
   Receipt,
   Package,
   TriangleAlert,
+  BedDouble,
+  Stethoscope,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { hasPermission } from "@/types/auth.types";
@@ -138,6 +140,18 @@ const menuItems = [
     permission: "IP_ADMISSION_VIEW",
   },
   {
+    path: "/ip-rounds",
+    label: "IP Rounds",
+    icon: Stethoscope,
+    permission: "session:read",
+  },
+  {
+    path: "/ip-catalog",
+    label: "IP Bed Catalog",
+    icon: BedDouble,
+    permission: "IP_ADMISSION_VIEW",
+  },
+  {
     path: "/ip-pharmacy",
     label: "IP Pharmacy",
     icon: Package,
@@ -171,28 +185,6 @@ export default function AdminLayout({
   useSessionExpiry();
 
   useEffect(() => {
-    console.log("AdminLayout debug:", {
-      _hasHydrated,
-      isLoading,
-      isValidating,
-      hasToken: !!token,
-      hasUser: !!user,
-      isAuthenticated,
-      shouldShowLoading,
-      pathname,
-    });
-  }, [
-    _hasHydrated,
-    isLoading,
-    isValidating,
-    token,
-    user,
-    isAuthenticated,
-    shouldShowLoading,
-    pathname,
-  ]);
-
-  useEffect(() => {
     if (!_hasHydrated) {
       return;
     }
@@ -205,8 +197,11 @@ export default function AdminLayout({
     }
 
     const home = resolveAuthenticatedHomePath(user, token);
-    const isIpBillingRoute = pathname.startsWith("/ip-billing");
-    if (!isIpBillingRoute && home === "/doctor") {
+    const isIpStaffRoute =
+      pathname.startsWith("/ip-billing") ||
+      pathname.startsWith("/ip-catalog") ||
+      pathname.startsWith("/ip-rounds");
+    if (!isIpStaffRoute && home === "/doctor") {
       router.replace(home);
       return;
     }
@@ -242,8 +237,11 @@ export default function AdminLayout({
   }
 
   const home = resolveAuthenticatedHomePath(user, token);
-  const isIpBillingRoute = pathname.startsWith("/ip-billing");
-  if (!isIpBillingRoute && home === "/doctor") {
+  const isIpStaffRoute =
+    pathname.startsWith("/ip-billing") ||
+    pathname.startsWith("/ip-catalog") ||
+    pathname.startsWith("/ip-rounds");
+  if (!isIpStaffRoute && home === "/doctor") {
     return null;
   }
 

@@ -195,6 +195,7 @@ export type IpPharmacyOrderLineRow = {
   orderStatus: IpMedicineOrder["status"];
   lineId: string;
   prescriptionLineId: string;
+  medicineId?: string;
   medicineLabel: string;
   instructions?: string;
   authorizedQuantity: number;
@@ -221,6 +222,7 @@ export const flattenIpPharmacyOrderLines = (
         orderStatus: order.status,
         lineId: line.id,
         prescriptionLineId: line.prescriptionLineId,
+        medicineId: line.medicineId,
         medicineLabel,
         instructions: line.instructions,
         authorizedQuantity: line.authorizedQuantity,

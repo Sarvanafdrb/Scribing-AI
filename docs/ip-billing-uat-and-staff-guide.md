@@ -29,7 +29,7 @@ If the amber **Live invoice differs from finalized snapshot** banner appears, tr
 
 | Action | Permission | Notes |
 |--------|------------|--------|
-| Search admissions, view desk, invoice, snapshot | `IP_ADMISSION_VIEW` | Also needs `IP_MEDICINE_VIEW` for invoice/finalize API |
+| Search admissions, view desk, invoice, snapshot | `IP_ADMISSION_VIEW` | Consolidated invoice includes medicine line totals; `IP_MEDICINE_VIEW` needed to open pharmacy desk |
 | Generate room rent, other charges, cancel charges, finalize snapshot | `IP_ADMISSION_EDIT` | Active admission required for most writes |
 | Record admission payments | `IP_ADMISSION_CREATE` | Active admission required |
 | View patient name on desk | `PATIENT_VIEW` (typical admin role) | |
@@ -96,7 +96,7 @@ API enforces permissions; hiding buttons in the UI is not sufficient for securit
 Grant a dedicated test role:
 
 - `IP_ADMISSION_VIEW`, `IP_ADMISSION_EDIT`, `IP_ADMISSION_CREATE`
-- `IP_MEDICINE_VIEW` (required for consolidated invoice / finalize)
+- `IP_MEDICINE_VIEW` (optional for invoice; required to manage medicine from `/ip-pharmacy`)
 - `PATIENT_VIEW`, `SESSION_VIEW` as needed
 
 Do not enable production refund test hooks or payout features.

@@ -6,6 +6,7 @@ import type {
   DispositionType,
   DoctorQueueItem,
   EncounterBundle,
+  IpRoundListItem,
 } from "@/types/encounter.types";
 import type { Session } from "@/types/session.types";
 
@@ -73,6 +74,78 @@ export const encounterService = {
     doctorId?: string;
   }): Promise<{ items: DoctorQueueItem[]; dateKey: string }> => {
     const response = await api.get("/sessions/doctor-queue", { params });
+    return response.data.data;
+  },
+
+  listIpRounds: async (params: {
+    dateKey?: string;
+    doctorId?: string;
+    status?: string;
+    ward?: string;
+  }): Promise<IpRoundListItem[]> => {
+    const response = await api.get("/sessions/ip-rounds", { params });
+    return response.data.data;
+  },
+
+  skipRound: async (roundScheduleId: string, reason: string) => {
+    const response = await api.patch(
+      `/sessions/round-schedules/${roundScheduleId}/skip`,
+      { reason },
+    );
+    return response.data.data;
+  },
+
+  assignRoundDoctor: async (roundScheduleId: string, doctorId: string) => {
+    const response = await api.patch(
+      `/sessions/round-schedules/${roundScheduleId}/assign`,
+      { doctorId },
+    );
+    return response.data.data as {
+      schedule?: unknown;
+      warnings?: string[];
+    };
+  },
+
+  reassignRoundDoctor: async (
+    roundScheduleId: string,
+    body: { newDoctorId: string; reason: string },
+  ) => {
+    const response = await api.patch(
+      `/sessions/round-schedules/${roundScheduleId}/reassign`,
+      body,
+    );
+    return response.data.data as {
+      schedule?: unknown;
+      warnings?: string[];
+    };
+  },
+
+  rescheduleRound: async (
+    roundScheduleId: string,
+    body: { scheduledTime: string; reason: string },
+  ) => {
+    const response = await api.patch(
+      `/sessions/round-schedules/${roundScheduleId}/reschedule`,
+      body,
+    );
+    return response.data.data as {
+      schedule?: unknown;
+      warnings?: string[];
+    };
+  },
+
+  previewRoundAssignment: async (
+    roundScheduleId: string,
+    doctorId: string,
+  ): Promise<{
+    canAssign: boolean;
+    blockingReason: string | null;
+    warnings: string[];
+  }> => {
+    const response = await api.get(
+      `/sessions/round-schedules/${roundScheduleId}/assignment-preview`,
+      { params: { doctorId } },
+    );
     return response.data.data;
   },
 };

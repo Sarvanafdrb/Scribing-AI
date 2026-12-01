@@ -122,12 +122,13 @@ export function RoundsDrawer({
               round.isCurrent ||
               round.consultationId === sessionId ||
               round.status === "in_progress";
+            const isSkipped = round.status === "skipped";
 
             return (
               <button
                 key={round.id}
                 type="button"
-                disabled={openRound.isPending}
+                disabled={openRound.isPending || isSkipped}
                 onClick={() => openRound.mutate(round)}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors",
@@ -151,6 +152,7 @@ export function RoundsDrawer({
                   </span>
                   <span className="block text-xs text-gray-500">
                     {statusLabel(round)}
+                    {round.skipReason ? ` — ${round.skipReason}` : null}
                   </span>
                 </span>
               </button>

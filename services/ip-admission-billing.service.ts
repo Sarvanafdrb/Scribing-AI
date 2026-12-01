@@ -1,11 +1,13 @@
 import axios from "axios";
 import { api } from "@/services/api";
 import type {
+  AvailableCatalogBed,
   CorrectRoomRentInput,
   CreateOtherChargeInput,
   IpAdmissionSearchResult,
   IpBillingSnapshot,
   IpConsolidatedAdmissionInvoice,
+  IpRunningAccount,
   IpDischargePreview,
   IpOtherCharge,
   IpRoomAllocation,
@@ -38,6 +40,43 @@ const normalizeId = (row: { _id?: string; id?: string }) =>
   String(row._id || row.id || "");
 
 export const ipAdmissionBillingService = {
+  listAvailableCatalogBeds: async (params?: {
+    wardId?: string;
+    roomId?: string;
+  }): Promise<AvailableCatalogBed[]> => {
+    const response = await api.get("/ip-admission/catalog/beds/available", {
+      params: {
+        wardId: params?.wardId,
+        roomId: params?.roomId,
+      },
+    });
+    return response.data.data as AvailableCatalogBed[];
+  },
+
+  assignCatalogBed: async (
+    encounterId: string,
+    body: { bedId: string; startedAt?: string },
+  ) => {
+    const response = await api.post(`${base(encounterId)}/allocations`, body);
+    return response.data.data;
+  },
+
+  transferCatalogBed: async (
+    encounterId: string,
+    body: {
+      bedId: string;
+      roomCategoryId?: string;
+      transferReason?: string;
+      effectiveAt?: string;
+    },
+  ) => {
+    const response = await api.post(
+      `${base(encounterId)}/allocations/transfer`,
+      body,
+    );
+    return response.data.data;
+  },
+
   searchAdmissions: async (params: {
     search?: string;
     page?: number;
@@ -52,6 +91,11 @@ export const ipAdmissionBillingService = {
   ): Promise<IpConsolidatedAdmissionInvoice> => {
     const response = await api.get(`${base(encounterId)}/invoice`);
     return response.data.data;
+  },
+
+  getRunningAccount: async (encounterId: string): Promise<IpRunningAccount> => {
+    const response = await api.get(`${base(encounterId)}/running-account`);
+    return response.data.data as IpRunningAccount;
   },
 
   listRoomRentCharges: async (
@@ -85,6 +129,7 @@ export const ipAdmissionBillingService = {
     return response.data.data as {
       created: IpRoomRentCharge[];
       idempotentCount: number;
+      warnings?: string[];
     };
   },
 

@@ -184,6 +184,16 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     message: "You do not have permission to view IP admission billing.",
   },
   {
+    pattern: /^\/ip-rounds(\/|$)/,
+    permission: "session:read",
+    message: "You do not have permission to view IP doctor rounds.",
+  },
+  {
+    pattern: /^\/ip-catalog(\/|$)/,
+    permission: "IP_ADMISSION_VIEW",
+    message: "You do not have permission to manage the IP bed catalog.",
+  },
+  {
     pattern: /^\/ip-pharmacy(\/|$)/,
     permission: "IP_MEDICINE_VIEW",
     message: "You do not have permission to access IP pharmacy.",

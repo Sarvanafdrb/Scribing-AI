@@ -2,10 +2,11 @@
 
 import { AccessDenied } from "@/components/shared/AccessDenied";
 import { IpPharmacyAdmissionSearch } from "@/components/ip-pharmacy/IpPharmacyAdmissionSearch";
+import { IpPharmacyInventoryPanel } from "@/components/ip-pharmacy/IpPharmacyInventoryPanel";
 import { useAccessControl } from "@/hooks/useAccessControl";
 
 export default function IpPharmacyIndexPage() {
-  const { canViewIpMedicineBillingSummary } = useAccessControl();
+  const { canViewIpMedicineBillingSummary, organizationId } = useAccessControl();
 
   if (!canViewIpMedicineBillingSummary()) {
     return (
@@ -23,6 +24,7 @@ export default function IpPharmacyIndexPage() {
           totals.
         </p>
       </div>
+      <IpPharmacyInventoryPanel organizationId={organizationId || undefined} />
       <div className="glass rounded-3xl p-6">
         <IpPharmacyAdmissionSearch />
       </div>

@@ -8,8 +8,108 @@ export type IpOtherChargeCategory =
   | "miscellaneous"
   | "other";
 
+export type CatalogAllocationStatus =
+  | "catalog_linked"
+  | "legacy_unallocated"
+  | "clinical_catalog_mismatch";
+
+export interface AdmissionAllocationSummary {
+  status: CatalogAllocationStatus;
+  clinicalWard: string | null;
+  clinicalBed: string | null;
+  catalogAllocationId: string | null;
+  catalogWardName: string | null;
+  catalogRoomNumber: string | null;
+  catalogBedLabel: string | null;
+  warnings: string[];
+}
+
+export interface AvailableCatalogBed {
+  bedId: string;
+  bedLabel: string;
+  roomId: string;
+  roomNumber: string;
+  wardId: string;
+  wardName: string;
+  wardCode: string;
+  ratePerDayPaise: number | null;
+  categoryName: string | null;
+  tariffStatus: "paid" | "free" | "missing";
+}
+
+export type IpRunningAccountLineCategory =
+  | "room_rent"
+  | "room_rent_correction"
+  | "medicine_dispense"
+  | "medicine_return"
+  | "other_charge"
+  | "other_charge_cancelled"
+  | "admission_payment"
+  | "medicine_payment"
+  | "admission_refund"
+  | "medicine_refund";
+
+export interface IpRunningAccountLine {
+  id: string;
+  category: IpRunningAccountLineCategory;
+  description: string;
+  quantity: number | null;
+  unitPricePaise: number | null;
+  amountPaise: number;
+  sourceType: string;
+  sourceId: string;
+  relatedSourceId: string | null;
+  chargeDate: string;
+  createdBy: string | null;
+  isReversal: boolean;
+}
+
+export interface IpRunningAccount {
+  encounterId: string;
+  currency: string;
+  pendingSettlement: boolean;
+  clinicalDischargeIndependent: boolean;
+  summary: {
+    grossChargesPaise: number;
+    outstandingPaise: number;
+    creditPaise: number;
+    totalPaymentsPaise: number;
+    netPaidPaise: number;
+    refundsPaise: number;
+    breakdown: IpConsolidatedAdmissionInvoice["lineItems"] extends never
+      ? Record<string, number>
+      : {
+          roomRentPaise: number;
+          medicineNetPaise: number;
+          otherActivePaise: number;
+          medicinePaymentsPaise: number;
+          admissionPaymentsPaise: number;
+          medicineRefundsPaise: number;
+          admissionRefundsPaise: number;
+        };
+  };
+  admission: {
+    status?: string;
+    billingWarnings?: string[];
+    financialStatementFinalized?: boolean;
+    allocationSummary?: AdmissionAllocationSummary;
+  };
+  lineItems: IpConsolidatedAdmissionInvoice["lineItems"];
+  itemizedLines: IpRunningAccountLine[];
+  calculationPolicy: string;
+}
+
 export interface IpConsolidatedAdmissionInvoice {
   encounterId: string;
+  encounterStatus?: string;
+  clinicalAdmittedAt?: string | null;
+  clinicalDischargedAt?: string | null;
+  clinicalDischargeDisposition?: string | null;
+  financialStatementFinalized?: boolean;
+  financialStatementFinalizedAt?: string | null;
+  catalogAllocationStatus?: CatalogAllocationStatus;
+  allocationSummary?: AdmissionAllocationSummary;
+  billingWarnings?: string[];
   patientId: string;
   currency: string;
   lineItems: {
@@ -177,6 +277,8 @@ export interface IpAdmissionSearchItem {
   bed?: string | null;
   admittedAt?: string | null;
   dischargedAt?: string | null;
+  catalogAllocationStatus?: CatalogAllocationStatus;
+  legacyUnallocated?: boolean;
 }
 
 export interface IpAdmissionSearchResult {

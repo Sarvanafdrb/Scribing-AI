@@ -82,11 +82,17 @@ export const buildIpPharmacyDispenseRequest = (input: {
   prescriptionLineId: string;
   quantity: number;
   clientReferenceId: string;
+  medicineBatchId?: string;
+  batchOverrideReason?: string;
 }) => ({
   orderId: input.orderId,
   prescriptionLineId: input.prescriptionLineId,
   quantity: input.quantity,
   clientReferenceId: input.clientReferenceId.trim(),
+  ...(input.medicineBatchId ? { medicineBatchId: input.medicineBatchId } : {}),
+  ...(input.batchOverrideReason?.trim()
+    ? { batchOverrideReason: input.batchOverrideReason.trim() }
+    : {}),
 });
 
 /** Query slices refreshed after a successful dispense (encounter prefix covers all). */

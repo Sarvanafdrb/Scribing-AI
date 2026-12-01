@@ -18,9 +18,13 @@ export const useIpCatalogMutations = () => {
 
   const createWard = useMutation({
     mutationFn: ipCatalogService.createWard,
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Ward created.");
       invalidateAll(queryClient);
+      await queryClient.refetchQueries({
+        queryKey: ipCatalogKeys.wards(true),
+        type: "active",
+      });
     },
     onError: (e) => onError(e, "Could not create ward."),
   });

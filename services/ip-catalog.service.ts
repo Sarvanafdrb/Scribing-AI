@@ -32,7 +32,11 @@ export const ipCatalogService = {
     const response = await api.get(`${base}/wards`, {
       params: { includeInactive: includeInactive ? "true" : undefined },
     });
-    return response.data.data;
+    const rows = response.data.data ?? [];
+    return rows.map((w: IpCatalogWard & { _id?: string }) => ({
+      ...w,
+      id: w.id ?? w._id?.toString() ?? "",
+    }));
   },
 
   createWard: async (body: { code: string; name: string }) => {

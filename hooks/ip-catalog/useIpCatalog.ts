@@ -11,20 +11,22 @@ const normalizeCategory = (
   id: row.id ?? row._id?.toString() ?? "",
 });
 
-export const useIpCatalogDashboard = (wardId?: string, enabled = true) =>
-  useQuery({
-    queryKey: ipCatalogKeys.dashboard(wardId),
+export const useIpCatalogDashboard = (wardId?: string, enabled = true) => {
+  const { organizationId, isScopeReady } = useTenantScope();
+  return useQuery({
+    queryKey: [...ipCatalogKeys.dashboard(wardId), organizationId],
     queryFn: () => ipCatalogService.getDashboard(wardId ? { wardId } : undefined),
-    enabled,
+    enabled: enabled && isScopeReady,
     staleTime: 30_000,
   });
+};
 
 export const useIpCatalogWards = (includeInactive = true, enabled = true) => {
-  const { organizationId } = useTenantScope();
+  const { organizationId, isScopeReady } = useTenantScope();
   return useQuery({
     queryKey: [...ipCatalogKeys.wards(includeInactive), organizationId],
     queryFn: () => ipCatalogService.listWards(includeInactive),
-    enabled,
+    enabled: enabled && isScopeReady,
     staleTime: 30_000,
   });
 };

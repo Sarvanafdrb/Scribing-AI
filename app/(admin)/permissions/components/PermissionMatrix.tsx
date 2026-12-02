@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -10,14 +11,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  PERMISSION_ACTIONS,
-  PERMISSION_MODULES,
-} from "@/constants/permissions";
 import { Permission } from "@/types/permission.types";
 import { cn } from "@/lib/utils";
 import { Save, ShieldCheck } from "lucide-react";
 import { PermissionAuditInfo } from "./PermissionAuditInfo";
+import {
+  PERMISSION_ACTIONS,
+  buildPermissionMatrixRows,
+  isActionShownForMatrixRow,
+} from "@/constants/permission-matrix-display";
 
 interface PermissionMatrixProps {
   selectedRoleName?: string;
@@ -58,24 +60,34 @@ export function PermissionMatrix({
   hasChanges,
 }: PermissionMatrixProps) {
   const canModifyPermissions = canEdit && isRoleActive;
-  const permissionsByModule = PERMISSION_MODULES.map((module) => ({
-    module,
-    items: PERMISSION_ACTIONS.map((action) => {
-      const permission = permissions.find(
-        (item) => item.module === module.id && item.action === action.id,
-      );
-      return { action, permission };
-    }),
-  }));
+  const matrixRows = useMemo(() => buildPermissionMatrixRows(), []);
+
+  const permissionsByRow = useMemo(
+    () =>
+      matrixRows.map((row) => ({
+        row,
+        items: PERMISSION_ACTIONS.map((action) => {
+          const permission = isActionShownForMatrixRow(row, action.id)
+            ? permissions.find(
+                (item) =>
+                  item.module === row.sourceModuleId &&
+                  item.action === action.id,
+              )
+            : undefined;
+          return { action, permission };
+        }),
+      })),
+    [matrixRows, permissions],
+  );
 
   const allPermissionIds = permissions.map(getPermissionId).filter(Boolean);
   const allSelected =
     allPermissionIds.length > 0 &&
     allPermissionIds.every((id) => selectedPermissionIds.has(id));
 
-  const isModuleFullySelected = (moduleId: string) => {
+  const isRowFullySelected = (sourceModuleId: string) => {
     const modulePermissionIds = permissions
-      .filter((permission) => permission.module === moduleId)
+      .filter((permission) => permission.module === sourceModuleId)
       .map(getPermissionId)
       .filter(Boolean);
 
@@ -183,10 +195,10 @@ export function PermissionMatrix({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {permissionsByModule.map(({ module, items }) => (
-              <TableRow key={module.id}>
+            {permissionsByRow.map(({ row, items }) => (
+              <TableRow key={row.rowKey}>
                 <TableCell className="font-medium text-slate-800">
-                  {module.label}
+                  {row.label}
                 </TableCell>
                 {items.map(({ action, permission }) => {
                   const permissionId = permission
@@ -207,7 +219,7 @@ export function PermissionMatrix({
                           onChange={(e) =>
                             onTogglePermission(permissionId, e.target.checked)
                           }
-                          aria-label={`${module.label} ${action.label}`}
+                          aria-label={`${row.label} ${action.label}`}
                         />
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
@@ -219,12 +231,12 @@ export function PermissionMatrix({
                   <input
                     type="checkbox"
                     className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50"
-                    checked={isModuleFullySelected(module.id)}
+                    checked={isRowFullySelected(row.sourceModuleId)}
                     disabled={!canModifyPermissions || isLoading}
                     onChange={(e) =>
-                      onToggleModule(module.id, e.target.checked)
+                      onToggleModule(row.sourceModuleId, e.target.checked)
                     }
-                    aria-label={`Select all ${module.label} permissions`}
+                    aria-label={`Select all ${row.label} permissions`}
                   />
                 </TableCell>
               </TableRow>

@@ -47,6 +47,8 @@ export const PERMISSION_MODULES = [
   },
 ] as const;
 
+export type PermissionActionId = (typeof PERMISSION_ACTIONS)[number]["id"];
+
 const buildLegacyCode = (legacySlug: string, legacyAction: string) =>
   `${legacySlug}:${legacyAction}`;
 

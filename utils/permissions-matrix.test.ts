@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PERMISSION_ACTIONS, PERMISSION_MODULES } from "../constants/permissions";
+import { buildPermissionMatrixRows } from "../constants/permission-matrix-display";
 
 const codeFor = (prefix: string, suffix: string) => `${prefix}_${suffix}`;
 
@@ -23,6 +24,32 @@ describe("permission matrix IP modules", () => {
     assert.ok(medicineCodes.includes("IP_MEDICINE_VIEW"));
     assert.ok(medicineCodes.includes("IP_MEDICINE_EDIT"));
     assert.ok(medicineCodes.includes("IP_MEDICINE_CREATE"));
+  });
+
+  it("lists inpatient pages as separate matrix rows without duplicate pharmacy stock lines", () => {
+    const rows = buildPermissionMatrixRows();
+    const labels = rows.map((r) => r.label);
+    assert.ok(labels.includes("IP Billing"));
+    assert.ok(labels.includes("IP Bed Catalog"));
+    assert.ok(labels.includes("IP Rounds"));
+    assert.ok(labels.includes("IP Pharmacy"));
+    assert.ok(labels.includes("Sessions"));
+    assert.equal(
+      labels.filter((l) => l === "IP Pharmacy").length,
+      1,
+      "single IP Pharmacy row",
+    );
+    assert.ok(
+      !labels.some((l) => /IP Pharmacy inventory/i.test(l)),
+      "no supplemental pharmacy stock rows",
+    );
+    assert.ok(
+      !labels.includes("IP Admission Billing"),
+      "combined module label hidden from matrix",
+    );
+    const historyIdx = labels.indexOf("History");
+    const ipBillingIdx = labels.indexOf("IP Billing");
+    assert.ok(historyIdx >= 0 && ipBillingIdx > historyIdx);
   });
 
   it("restores IP permissions from login /me payload into auth user", async () => {

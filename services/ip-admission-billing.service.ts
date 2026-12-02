@@ -40,15 +40,19 @@ const normalizeId = (row: { _id?: string; id?: string }) =>
   String(row._id || row.id || "");
 
 export const ipAdmissionBillingService = {
-  listAvailableCatalogBeds: async (params?: {
-    wardId?: string;
-    roomId?: string;
-  }): Promise<AvailableCatalogBed[]> => {
+  listAvailableCatalogBeds: async (
+    params?: {
+      wardId?: string;
+      roomId?: string;
+    },
+    headers?: Record<string, string>,
+  ): Promise<AvailableCatalogBed[]> => {
     const response = await api.get("/ip-admission/catalog/beds/available", {
       params: {
         wardId: params?.wardId,
         roomId: params?.roomId,
       },
+      headers,
     });
     return response.data.data as AvailableCatalogBed[];
   },

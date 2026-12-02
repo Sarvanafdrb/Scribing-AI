@@ -52,7 +52,13 @@ import { getIpCatalogApiErrorMessage } from "@/services/ip-catalog.service";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { useTenantScope } from "@/hooks/useTenantScope";
 import { formatPaiseAsInr, rupeesInputToPaise } from "@/utils/ip-money.utils";
+import { ROOM_CATEGORY_PRESETS } from "@/utils/ip-room-category-presets";
 import type { IpCatalogWard } from "@/types/ip-catalog.types";
+
+const CATEGORY_CUSTOM_VALUE = "__custom__";
+
+const paiseToRupeesInput = (paise: number) =>
+  Number.isFinite(paise) ? String(paise / 100) : "0";
 
 const statusBadge = (status: string) => {
   const variants: Record<string, string> = {
@@ -149,6 +155,32 @@ export function IpCatalogAdminPanel() {
     name: "",
     rateRupees: "0",
   });
+  const [categoryUseCustom, setCategoryUseCustom] = useState(false);
+
+  const categorySelectOptions = useMemo(() => {
+    const rows = categoriesQuery.data ?? [];
+    const usedCodes = new Set(rows.map((c) => c.code.trim().toUpperCase()));
+
+    const presets = ROOM_CATEGORY_PRESETS.filter(
+      (p) => !usedCodes.has(p.code.toUpperCase()),
+    ).map((p) => ({
+      code: p.code,
+      name: p.name,
+      ratePerDayPaise: 0,
+      existingId: null as string | null,
+      label: `${p.code} — ${p.name}`,
+    }));
+
+    const existing = rows.map((c) => ({
+      code: c.code,
+      name: c.name,
+      ratePerDayPaise: c.ratePerDayPaise,
+      existingId: c.id,
+      label: `${c.code} — ${c.name} (saved · ${formatPaiseAsInr(c.ratePerDayPaise)}/day)`,
+    }));
+
+    return [...presets, ...existing];
+  }, [categoriesQuery.data]);
 
   const [confirmDeactivate, setConfirmDeactivate] = useState<{
     type: "ward" | "room" | "bed" | "category";
@@ -731,6 +763,7 @@ export function IpCatalogAdminPanel() {
               <Button
                 onClick={() => {
                   setCategoryForm({ code: "", name: "", rateRupees: "0" });
+                  setCategoryUseCustom(false);
                   setCategoryDialog("create");
                 }}
               >
@@ -1025,24 +1058,165 @@ export function IpCatalogAdminPanel() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div>
-              <Label>Code</Label>
-              <Input
-                value={categoryForm.code}
-                onChange={(e) =>
-                  setCategoryForm((s) => ({ ...s, code: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <Label>Name</Label>
-              <Input
-                value={categoryForm.name}
-                onChange={(e) =>
-                  setCategoryForm((s) => ({ ...s, name: e.target.value }))
-                }
-              />
-            </div>
+            {categoryDialog === "create" ? (
+              <>
+                <div>
+                  <Label>Code</Label>
+                  <Select
+                    value={
+                      categoryUseCustom
+                        ? CATEGORY_CUSTOM_VALUE
+                        : categoryForm.code || undefined
+                    }
+                    onValueChange={(code) => {
+                      if (code === CATEGORY_CUSTOM_VALUE) {
+                        setCategoryUseCustom(true);
+                        setCategoryForm((s) => ({ ...s, code: "", name: "" }));
+                        return;
+                      }
+                      setCategoryUseCustom(false);
+                      const option = categorySelectOptions.find(
+                        (row) => row.code === code,
+                      );
+                      if (!option) return;
+                      if (option.existingId) {
+                        setCategoryDialog({
+                          id: option.existingId,
+                          code: option.code,
+                          name: option.name,
+                          rateRupees: paiseToRupeesInput(option.ratePerDayPaise),
+                          isActive: true,
+                        });
+                        setCategoryForm({
+                          code: option.code,
+                          name: option.name,
+                          rateRupees: paiseToRupeesInput(option.ratePerDayPaise),
+                        });
+                        toast.message(
+                          "This category already exists — update the daily rent below.",
+                        );
+                        return;
+                      }
+                      setCategoryForm((s) => ({
+                        ...s,
+                        code: option.code,
+                        name: option.name,
+                      }));
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select or type custom code" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categorySelectOptions.map((row) => (
+                        <SelectItem key={`code-${row.code}`} value={row.code}>
+                          {row.label}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={CATEGORY_CUSTOM_VALUE}>
+                        Custom code…
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Name</Label>
+                  {categoryUseCustom ? (
+                    <Input
+                      value={categoryForm.name}
+                      onChange={(e) =>
+                        setCategoryForm((s) => ({ ...s, name: e.target.value }))
+                      }
+                      placeholder="Category name"
+                    />
+                  ) : (
+                    <Select
+                      value={categoryForm.name || undefined}
+                      onValueChange={(name) => {
+                        const option = categorySelectOptions.find(
+                          (row) => row.name === name,
+                        );
+                        if (!option) return;
+                        if (option.existingId) {
+                          setCategoryDialog({
+                            id: option.existingId,
+                            code: option.code,
+                            name: option.name,
+                            rateRupees: paiseToRupeesInput(
+                              option.ratePerDayPaise,
+                            ),
+                            isActive: true,
+                          });
+                          setCategoryForm({
+                            code: option.code,
+                            name: option.name,
+                            rateRupees: paiseToRupeesInput(
+                              option.ratePerDayPaise,
+                            ),
+                          });
+                          toast.message(
+                            "This category already exists — update the daily rent below.",
+                          );
+                          return;
+                        }
+                        setCategoryForm((s) => ({
+                          ...s,
+                          code: option.code,
+                          name: option.name,
+                        }));
+                      }}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select category name" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categorySelectOptions.map((row) => (
+                          <SelectItem key={`name-${row.code}`} value={row.name}>
+                            {row.name}
+                            {row.existingId
+                              ? ` (${row.code} · saved)`
+                              : ` (${row.code})`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+                {categoryUseCustom ? (
+                  <div>
+                    <Label>Code (custom)</Label>
+                    <Input
+                      value={categoryForm.code}
+                      onChange={(e) =>
+                        setCategoryForm((s) => ({ ...s, code: e.target.value }))
+                      }
+                      placeholder="e.g. VIP"
+                    />
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label>Code</Label>
+                  <Input
+                    value={categoryForm.code}
+                    onChange={(e) =>
+                      setCategoryForm((s) => ({ ...s, code: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Name</Label>
+                  <Input
+                    value={categoryForm.name}
+                    onChange={(e) =>
+                      setCategoryForm((s) => ({ ...s, name: e.target.value }))
+                    }
+                  />
+                </div>
+              </>
+            )}
             <div>
               <Label>Daily rent (INR)</Label>
               <Input

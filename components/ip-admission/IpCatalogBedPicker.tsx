@@ -14,38 +14,64 @@ import {
 import { ipCatalogService } from "@/services/ip-catalog.service";
 import { ipAdmissionBillingService } from "@/services/ip-admission-billing.service";
 import { formatPaiseAsInr } from "@/utils/ip-money.utils";
+import { useTenantScope } from "@/hooks/useTenantScope";
 import type { AvailableCatalogBed } from "@/types/ip-admission-billing.types";
 
 export const ipAdmissionPickerKeys = {
-  wards: ["ip-admission", "picker", "wards"] as const,
-  rooms: (wardId: string) =>
-    ["ip-admission", "picker", "rooms", wardId] as const,
-  beds: (wardId: string, roomId: string) =>
-    ["ip-admission", "picker", "beds", wardId, roomId] as const,
+  wards: (orgId: string) =>
+    ["ip-admission", "picker", "wards", orgId] as const,
+  rooms: (orgId: string, wardId: string) =>
+    ["ip-admission", "picker", "rooms", orgId, wardId] as const,
+  beds: (orgId: string, wardId: string, roomId: string) =>
+    ["ip-admission", "picker", "beds", orgId, wardId, roomId] as const,
+  availableClinical: (orgId: string) =>
+    ["ip-admission", "picker", "available-clinical", orgId] as const,
 };
 
 interface IpCatalogBedPickerProps {
   value: string;
   onChange: (bedId: string) => void;
   onBedSelected?: (bed: AvailableCatalogBed | null) => void;
+  /** Session / consultation hospital — ensures catalog API uses the right org. */
+  organizationIdOverride?: string;
+  variant?: "admin" | "clinical";
   enabled?: boolean;
   disabled?: boolean;
+  onAvailabilityChange?: (hasAssignableBeds: boolean) => void;
 }
 
 export function IpCatalogBedPicker({
   value,
   onChange,
   onBedSelected,
+  organizationIdOverride,
+  variant = "admin",
   enabled = true,
   disabled,
+  onAvailabilityChange,
 }: IpCatalogBedPickerProps) {
+  const { organizationId: tenantOrg, isScopeReady } = useTenantScope();
+  const scopeOrg = (organizationIdOverride || tenantOrg || "").trim();
+  const scopeReady = isScopeReady || Boolean(organizationIdOverride);
   const [wardId, setWardId] = useState("");
   const [roomId, setRoomId] = useState("");
+  const isClinical = variant === "clinical";
+
+  const orgHeaders = scopeOrg
+    ? ({ "X-Workspace-Id": scopeOrg } as Record<string, string>)
+    : undefined;
 
   const wardsQuery = useQuery({
-    queryKey: ipAdmissionPickerKeys.wards,
+    queryKey: ipAdmissionPickerKeys.wards(scopeOrg),
     queryFn: () => ipCatalogService.listWards(false),
-    enabled,
+    enabled: enabled && scopeReady && Boolean(scopeOrg) && !isClinical,
+  });
+
+  const clinicalAvailableQuery = useQuery({
+    queryKey: ipAdmissionPickerKeys.availableClinical(scopeOrg),
+    queryFn: () =>
+      ipAdmissionBillingService.listAvailableCatalogBeds({}, orgHeaders),
+    enabled: enabled && scopeReady && Boolean(scopeOrg) && isClinical,
   });
 
   const activeWards = useMemo(
@@ -53,80 +79,207 @@ export function IpCatalogBedPicker({
     [wardsQuery.data],
   );
 
+  const clinicalWards = useMemo(() => {
+    const map = new Map<
+      string,
+      { id: string; name: string; availableCount: number }
+    >();
+    for (const bed of clinicalAvailableQuery.data ?? []) {
+      const existing = map.get(bed.wardId);
+      if (existing) existing.availableCount += 1;
+      else
+        map.set(bed.wardId, {
+          id: bed.wardId,
+          name: bed.wardName,
+          availableCount: 1,
+        });
+    }
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [clinicalAvailableQuery.data]);
+
+  const wardOptions = isClinical ? clinicalWards : activeWards;
+
+  useEffect(() => {
+    if (!onAvailabilityChange) return;
+    if (isClinical) {
+      if (
+        clinicalAvailableQuery.isLoading ||
+        clinicalAvailableQuery.isFetching
+      ) {
+        return;
+      }
+      if (clinicalAvailableQuery.isError) {
+        onAvailabilityChange(false);
+        return;
+      }
+      onAvailabilityChange((clinicalAvailableQuery.data?.length ?? 0) > 0);
+      return;
+    }
+    if (wardsQuery.isLoading) return;
+    onAvailabilityChange(
+      activeWards.some((w) => (w.availableBedCount ?? 0) > 0),
+    );
+  }, [
+    isClinical,
+    clinicalAvailableQuery.data,
+    clinicalAvailableQuery.isLoading,
+    clinicalAvailableQuery.isFetching,
+    clinicalAvailableQuery.isError,
+    activeWards,
+    wardsQuery.isLoading,
+    onAvailabilityChange,
+  ]);
+
   const roomsQuery = useQuery({
-    queryKey: ipAdmissionPickerKeys.rooms(wardId),
+    queryKey: ipAdmissionPickerKeys.rooms(scopeOrg, wardId),
     queryFn: () =>
       ipCatalogService.listRooms({
         wardId,
         includeInactive: false,
       }),
-    enabled: enabled && Boolean(wardId),
+    enabled: enabled && scopeReady && Boolean(scopeOrg) && !isClinical && Boolean(wardId),
   });
 
+  const clinicalRooms = useMemo(() => {
+    if (!wardId) return [];
+    const map = new Map<
+      string,
+      {
+        id: string;
+        roomNumber: string;
+        categoryName: string | null;
+        ratePerDayPaise: number | null;
+      }
+    >();
+    for (const bed of clinicalAvailableQuery.data ?? []) {
+      if (bed.wardId !== wardId) continue;
+      if (!map.has(bed.roomId)) {
+        map.set(bed.roomId, {
+          id: bed.roomId,
+          roomNumber: bed.roomNumber,
+          categoryName: bed.categoryName,
+          ratePerDayPaise: bed.ratePerDayPaise,
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) =>
+      a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true }),
+    );
+  }, [clinicalAvailableQuery.data, wardId]);
+
+  const roomOptions = isClinical ? clinicalRooms : roomsQuery.data ?? [];
+
   const bedsQuery = useQuery({
-    queryKey: ipAdmissionPickerKeys.beds(wardId, roomId),
+    queryKey: ipAdmissionPickerKeys.beds(scopeOrg, wardId, roomId),
     queryFn: () =>
-      ipAdmissionBillingService.listAvailableCatalogBeds({
-        wardId: wardId || undefined,
-        roomId: roomId || undefined,
-      }),
-    enabled: enabled && Boolean(wardId) && Boolean(roomId),
+      ipAdmissionBillingService.listAvailableCatalogBeds(
+        {
+          wardId: wardId || undefined,
+          roomId: roomId || undefined,
+        },
+        orgHeaders,
+      ),
+    enabled:
+      enabled &&
+      scopeReady &&
+      Boolean(scopeOrg) &&
+      !isClinical &&
+      Boolean(wardId) &&
+      Boolean(roomId),
   });
+
+  const clinicalBeds = useMemo(() => {
+    if (!roomId) return [];
+    return (clinicalAvailableQuery.data ?? []).filter(
+      (b) => b.roomId === roomId,
+    );
+  }, [clinicalAvailableQuery.data, roomId]);
+
+  const bedOptions = isClinical ? clinicalBeds : bedsQuery.data ?? [];
 
   useEffect(() => {
     setRoomId("");
     onChange("");
     onBedSelected?.(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wardId]);
 
   useEffect(() => {
     onChange("");
     onBedSelected?.(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId]);
 
   const handleBedChange = (bedId: string) => {
     onChange(bedId);
-    const bed =
-      (bedsQuery.data ?? []).find((b) => b.bedId === bedId) ?? null;
+    const bed = bedOptions.find((b) => b.bedId === bedId) ?? null;
     onBedSelected?.(bed);
   };
 
   if (!enabled) return null;
 
-  if (wardsQuery.isLoading) {
+  if (!scopeOrg) {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Loading ward catalog…
-      </div>
-    );
-  }
-
-  if (!activeWards.length) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No active wards in the catalog. An administrator can configure them under
-        IP Bed Catalog.
+      <p className="text-sm text-amber-800">
+        Organization context is missing for this consultation.
       </p>
     );
   }
 
+  const loading = isClinical
+    ? clinicalAvailableQuery.isLoading
+    : wardsQuery.isLoading;
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Loading free beds from IP catalog…
+      </div>
+    );
+  }
+
+  if (isClinical && clinicalAvailableQuery.isError) {
+    return (
+      <p className="text-sm text-amber-800">
+        Could not load the bed catalog (check API version and permissions). Your
+        admin must deploy the latest API so doctors can pick free beds.
+      </p>
+    );
+  }
+
+  if (!wardOptions.length) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {isClinical
+          ? "No free beds right now. Add wards/beds in IP Bed Catalog, or wait until a bed is vacated."
+          : "No active wards in the catalog. Configure them under IP Bed Catalog."}
+      </p>
+    );
+  }
+
+  const selectTriggerClass =
+    "w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm h-10";
+
   return (
     <div className="space-y-3">
       <div>
-        <Label className="text-xs text-muted-foreground">Ward</Label>
+        <Label className="text-xs font-medium text-gray-500">Ward</Label>
         <Select
           value={wardId || undefined}
           onValueChange={setWardId}
           disabled={disabled}
         >
-          <SelectTrigger>
+          <SelectTrigger className={selectTriggerClass}>
             <SelectValue placeholder="Select ward" />
           </SelectTrigger>
           <SelectContent>
-            {activeWards.map((w) => (
+            {wardOptions.map((w) => (
               <SelectItem key={w.id} value={w.id}>
-                {w.name} ({w.availableBedCount} available beds)
+                {w.name}
+                {"availableCount" in w
+                  ? ` (${w.availableCount} free)`
+                  : ` (${(w as { availableBedCount?: number }).availableBedCount ?? 0} available)`}
               </SelectItem>
             ))}
           </SelectContent>
@@ -134,8 +287,8 @@ export function IpCatalogBedPicker({
       </div>
       {wardId ? (
         <div>
-          <Label className="text-xs text-muted-foreground">Room</Label>
-          {roomsQuery.isLoading ? (
+          <Label className="text-xs font-medium text-gray-500">Room</Label>
+          {!isClinical && roomsQuery.isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <Select
@@ -143,17 +296,17 @@ export function IpCatalogBedPicker({
               onValueChange={setRoomId}
               disabled={disabled}
             >
-              <SelectTrigger>
+              <SelectTrigger className={selectTriggerClass}>
                 <SelectValue placeholder="Select room" />
               </SelectTrigger>
               <SelectContent>
-                {(roomsQuery.data ?? [])
-                  .filter((r) => r.isActive)
+                {roomOptions
+                  .filter((r) => (isClinical ? true : r.isActive !== false))
                   .map((r) => (
                     <SelectItem key={r.id} value={r.id}>
                       Room {r.roomNumber}
                       {r.categoryName
-                        ? ` · ${r.categoryName} (${formatPaiseAsInr(r.ratePerDayPaise)}/day)`
+                        ? ` · ${r.categoryName} (${formatPaiseAsInr(r.ratePerDayPaise ?? 0)}/day)`
                         : " · (no tariff)"}
                     </SelectItem>
                   ))}
@@ -164,10 +317,8 @@ export function IpCatalogBedPicker({
       ) : null}
       {roomId ? (
         <div>
-          <Label className="text-xs text-muted-foreground">
-            Available bed
-          </Label>
-          {bedsQuery.isLoading ? (
+          <Label className="text-xs font-medium text-gray-500">Bed (free)</Label>
+          {!isClinical && bedsQuery.isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <>
@@ -176,11 +327,11 @@ export function IpCatalogBedPicker({
                 onValueChange={handleBedChange}
                 disabled={disabled}
               >
-                <SelectTrigger>
+                <SelectTrigger className={selectTriggerClass}>
                   <SelectValue placeholder="Select bed" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(bedsQuery.data ?? []).map((bed) => (
+                  {bedOptions.map((bed) => (
                     <SelectItem key={bed.bedId} value={bed.bedId}>
                       Bed {bed.bedLabel}
                       {bed.tariffStatus === "missing"
@@ -192,10 +343,9 @@ export function IpCatalogBedPicker({
                   ))}
                 </SelectContent>
               </Select>
-              {bedsQuery.data?.length === 0 ? (
+              {bedOptions.length === 0 ? (
                 <p className="mt-1 text-xs text-amber-700">
-                  No assignable beds in this room (occupied, reserved, or
-                  maintenance).
+                  No free beds in this room.
                 </p>
               ) : null}
             </>

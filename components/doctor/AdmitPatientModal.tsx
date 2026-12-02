@@ -21,7 +21,6 @@ import { roleService } from "@/services/role.service";
 import type { Session, SessionUser } from "@/types/session.types";
 import type { AuthUser } from "@/types/auth.types";
 import { formatDateTimeLocalInput } from "@/utils/datetime.utils";
-import { useAccessControl } from "@/hooks/useAccessControl";
 import { IpCatalogBedPicker } from "@/components/ip-admission/IpCatalogBedPicker";
 
 const resolveEntityId = (value: unknown): string => {
@@ -72,7 +71,8 @@ export function AdmitPatientModal({
     formatDateTimeLocalInput(),
   );
   const [catalogBedId, setCatalogBedId] = useState("");
-  const { canEditIpAdmissionBilling } = useAccessControl();
+  const [catalogHasBeds, setCatalogHasBeds] = useState(false);
+  const sessionOrgId = organizationId ? String(organizationId) : "";
 
   const preferredDoctorId = useMemo(
     () => getSessionAttendingDoctorId(session, user),
@@ -201,7 +201,9 @@ export function AdmitPatientModal({
   const canSubmit =
     attendingDoctorId &&
     !admitMutation.isPending &&
-    (Boolean(catalogBedId) || (ward.trim() && bed.trim()));
+    Boolean(catalogBedId) &&
+    ward.trim() &&
+    bed.trim();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -214,41 +216,38 @@ export function AdmitPatientModal({
         </DialogHeader>
 
         <div className="space-y-3 py-2">
-          {canEditIpAdmissionBilling() ? (
-            <Field label="Catalog bed (admission staff)">
-              <IpCatalogBedPicker
-                value={catalogBedId}
-                onChange={setCatalogBedId}
-                enabled={open}
-                onBedSelected={(bed) => {
-                  if (bed) {
-                    setWard(bed.wardName);
-                    setBed(`${bed.roomNumber}/${bed.bedLabel}`);
-                  }
-                }}
-              />
-              <p className="mt-1 text-xs text-gray-500">
-                Requires IP admission edit permission. Doctors without this
-                permission can admit with clinical ward/bed only; staff assign
-                catalog beds from IP billing.
+          <Field label="Ward, room & bed (free only)">
+            <IpCatalogBedPicker
+              variant="clinical"
+              organizationIdOverride={sessionOrgId}
+              value={catalogBedId}
+              onChange={setCatalogBedId}
+              enabled={open}
+              onAvailabilityChange={setCatalogHasBeds}
+              onBedSelected={(selected) => {
+                if (selected) {
+                  setWard(selected.wardName);
+                  setBed(`${selected.roomNumber}/${selected.bedLabel}`);
+                } else {
+                  setWard("");
+                  setBed("");
+                }
+              }}
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              Pick ward → room → bed. Only empty beds from IP Bed Catalog are listed.
+            </p>
+            {catalogBedId ? (
+              <div className="mt-2 rounded-xl border border-teal-100 bg-teal-50/60 px-3 py-2 text-sm text-teal-900">
+                <span className="font-medium">Selected:</span> {ward} · {bed}
+              </div>
+            ) : null}
+            {!catalogHasBeds && open ? (
+              <p className="mt-2 text-xs text-amber-800">
+                No free beds loaded. Ensure wards/beds exist in IP Bed Catalog for
+                this hospital and the API is up to date.
               </p>
-            </Field>
-          ) : null}
-          <Field label="Clinical ward (display)">
-            <input
-              value={ward}
-              onChange={(e) => setWard(e.target.value)}
-              placeholder={catalogBedId ? "Optional if catalog bed selected" : "e.g. A12"}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-400"
-            />
-          </Field>
-          <Field label="Clinical bed (display)">
-            <input
-              value={bed}
-              onChange={(e) => setBed(e.target.value)}
-              placeholder={catalogBedId ? "Optional if catalog bed selected" : "e.g. 08"}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-400"
-            />
+            ) : null}
           </Field>
           <Field label="Admission Reason">
             <textarea

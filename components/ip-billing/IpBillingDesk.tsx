@@ -35,6 +35,9 @@ import { AccessDenied } from "@/components/shared/AccessDenied";
 import { AssignCatalogBedDialog } from "@/components/ip-billing/AssignCatalogBedDialog";
 import { TransferCatalogBedDialog } from "@/components/ip-billing/TransferCatalogBedDialog";
 import { IpRunningAccountSection } from "@/components/ip-billing/IpRunningAccountSection";
+import { IpMedicineOrdersByRoundPanel } from "@/components/ip-medicine/IpMedicineOrdersByRoundPanel";
+import { getIpMedicineApiErrorMessage } from "@/services/ip-medicine-billing.service";
+import { ipMedicineBillingOrdersQuery } from "@/services/ip-medicine-billing.queries";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { patientService } from "@/services/patient.service";
 import {
@@ -249,6 +252,8 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
   const [transferCatalogOpen, setTransferCatalogOpen] = useState(false);
 
   const enabled = Boolean(encounterId) && canViewIpAdmissionBilling();
+  const medicineOrdersEnabled =
+    Boolean(encounterId) && canViewIpMedicineBillingSummary();
 
   const invoiceQuery = useQuery({
     queryKey: ipAdmissionBillingKeys.invoice(encounterId),
@@ -311,6 +316,11 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
     queryKey: [...ipAdmissionBillingKeys.discharge(encounterId), "preview"],
     queryFn: () => ipAdmissionBillingService.getDischargePreview(encounterId),
     enabled: false,
+  });
+
+  const medicineOrdersQuery = useQuery({
+    ...ipMedicineBillingOrdersQuery(encounterId),
+    enabled: medicineOrdersEnabled,
   });
 
   const generateRentMutation = useMutation({
@@ -635,6 +645,33 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
           ))}
         </dl>
       </section>
+
+      {canViewIpMedicineBillingSummary() ? (
+        <section className="glass rounded-3xl p-6 space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold">Medicine orders (by round)</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Each block is one signed inpatient prescription — usually one doctor
+              round. Oldest orders first, for tracking usage and reconciling medicine
+              charges.
+            </p>
+          </div>
+          <IpMedicineOrdersByRoundPanel
+            orders={medicineOrdersQuery.data}
+            isLoading={medicineOrdersQuery.isLoading}
+            isError={medicineOrdersQuery.isError}
+            errorMessage={
+              medicineOrdersQuery.isError
+                ? getIpMedicineApiErrorMessage(
+                    medicineOrdersQuery.error,
+                    "Could not load medicine orders.",
+                  )
+                : undefined
+            }
+            onRetry={() => void medicineOrdersQuery.refetch()}
+          />
+        </section>
+      ) : null}
 
       <IpRunningAccountSection encounterId={encounterId} />
 

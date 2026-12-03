@@ -42,6 +42,11 @@ export type IpMedicineOrder = {
   prescriptionId: string;
   sourceSessionId: string;
   roundScheduleId: string | null;
+  /** 1-based sequence for this admission (oldest order first). */
+  orderNumber?: number;
+  roundDateKey?: string | null;
+  roundType?: "morning" | "afternoon" | "night" | null;
+  roundLabel?: string | null;
   status: IpMedicineOrderStatus;
   lines: IpMedicineOrderLine[];
   createdAt: string;

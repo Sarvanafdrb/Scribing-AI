@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { IpMedicineOrdersByRoundPanel } from "@/components/ip-medicine/IpMedicineOrdersByRoundPanel";
 import { IpPharmacyDispenseDialog } from "@/components/ip-pharmacy/IpPharmacyDispenseDialog";
 import { IpPharmacyPaymentDialog } from "@/components/ip-pharmacy/IpPharmacyPaymentDialog";
 import { IpPharmacyRefundDialog } from "@/components/ip-pharmacy/IpPharmacyRefundDialog";
@@ -171,10 +172,6 @@ export function IpPharmacyDesk({ encounterId }: { encounterId: string }) {
 
   const admission = headerQuery.data;
   const discharged = isPharmacyAdmissionDischarged(admission?.status);
-  const orderLines = useMemo(
-    () => flattenIpPharmacyOrderLines(ordersQuery.data),
-    [ordersQuery.data],
-  );
   const balanceRows = useMemo(
     () => buildIpPharmacyBalanceDisplayRows(balanceQuery.data),
     [balanceQuery.data],
@@ -422,7 +419,8 @@ export function IpPharmacyDesk({ encounterId }: { encounterId: string }) {
       />
 
       <DeskSection
-        title="Medicine orders"
+        title="Medicine orders (by round)"
+        description="Each block is one signed inpatient prescription — usually one doctor round. Oldest orders appear first."
         state={{
           isLoading: ordersQuery.isLoading,
           isError: ordersQuery.isError,
@@ -432,67 +430,38 @@ export function IpPharmacyDesk({ encounterId }: { encounterId: string }) {
                 "Could not load medicine orders.",
               )
             : undefined,
-          isEmpty: !ordersQuery.isLoading && orderLines.length === 0,
+          isEmpty: !ordersQuery.isLoading && !ordersQuery.data?.length,
           emptyMessage: "No medicine orders for this admission yet.",
           onRetry: () => void ordersQuery.refetch(),
           children: (
-            <div className="overflow-x-auto -mx-1 px-1">
-              <Table className="min-w-[880px]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Medicine</TableHead>
-                    <TableHead>Instructions</TableHead>
-                    <TableHead>Ordered</TableHead>
-                    <TableHead>Dispensed</TableHead>
-                    <TableHead>Remaining</TableHead>
-                    <TableHead>Unit price</TableHead>
-                    <TableHead>Order status</TableHead>
-                    {canDispense ? <TableHead className="text-right" /> : null}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {orderLines.map((row) => (
-                    <TableRow key={`${row.orderId}-${row.lineId}`}>
-                      <TableCell className="font-medium">
-                        {row.medicineLabel}
-                        <div className="text-xs text-muted-foreground">
-                          {row.unitOfMeasure}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm max-w-[200px]">
-                        {safeOptionalText(row.instructions)}
-                      </TableCell>
-                      <TableCell>{row.authorizedQuantity}</TableCell>
-                      <TableCell>{row.dispensedQuantity}</TableCell>
-                      <TableCell>{row.remainingQuantity}</TableCell>
-                      <TableCell>{formatPaiseAsInr(row.unitPricePaise)}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{row.orderStatus}</Badge>
-                      </TableCell>
-                      {canDispense ? (
-                        <TableCell className="text-right">
-                          {canShowDispenseControl({
-                            canDispense,
-                            admissionDischarged: discharged,
-                            row,
-                          }) ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => openDispense(row)}
-                            >
-                              Dispense
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                      ) : null}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <IpMedicineOrdersByRoundPanel
+              orders={ordersQuery.data}
+              lineAction={
+                canDispense
+                  ? ({ order, lineId }) => {
+                      const row = flattenIpPharmacyOrderLines([order]).find(
+                        (line) => line.lineId === lineId,
+                      );
+                      if (!row) return null;
+                      return canShowDispenseControl({
+                        canDispense,
+                        admissionDischarged: discharged,
+                        row,
+                      }) ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => openDispense(row)}
+                        >
+                          Dispense
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      );
+                    }
+                  : undefined
+              }
+            />
           ),
         }}
       />

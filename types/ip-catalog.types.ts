@@ -1,7 +1,18 @@
+export type IpCatalogWardType =
+  | "general"
+  | "icu"
+  | "private"
+  | "semi_private"
+  | "nicu"
+  | "picu"
+  | "maternity"
+  | "emergency_observation";
+
 export interface IpCatalogWard {
   id: string;
   code: string;
   name: string;
+  wardType?: IpCatalogWardType | null;
   isActive: boolean;
   roomCount: number;
   bedCount: number;

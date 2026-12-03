@@ -53,6 +53,11 @@ import { useAccessControl } from "@/hooks/useAccessControl";
 import { useTenantScope } from "@/hooks/useTenantScope";
 import { formatPaiseAsInr, rupeesInputToPaise } from "@/utils/ip-money.utils";
 import { ROOM_CATEGORY_PRESETS } from "@/utils/ip-room-category-presets";
+import {
+  IP_WARD_TYPE_OPTIONS,
+  ipWardTypeLabel,
+} from "@/utils/ip-ward-type-presets";
+import type { IpCatalogWardType } from "@/types/ip-catalog.types";
 import type { IpCatalogWard } from "@/types/ip-catalog.types";
 
 const CATEGORY_CUSTOM_VALUE = "__custom__";
@@ -77,9 +82,14 @@ const statusBadge = (status: string) => {
 
 export function IpCatalogAdminPanel() {
   const { organizationName } = useTenantScope();
-  const { canEditIpAdmissionBilling, canViewPatients } = useAccessControl();
+  const {
+    canEditIpAdmissionBilling,
+    canViewPatients,
+    canViewIpAdmissionBilling,
+  } = useAccessControl();
   const canEdit = canEditIpAdmissionBilling();
-  const canShowPatient = canViewPatients();
+  const canShowPatient =
+    canViewPatients() || canViewIpAdmissionBilling();
 
   const [wardFilter, setWardFilter] = useState<string>("all");
   const [roomWardFilter, setRoomWardFilter] = useState<string>("all");
@@ -119,7 +129,11 @@ export function IpCatalogAdminPanel() {
   const [wardDialog, setWardDialog] = useState<"create" | IpCatalogWard | null>(
     null,
   );
-  const [wardForm, setWardForm] = useState({ code: "", name: "" });
+  const [wardForm, setWardForm] = useState<{
+    code: string;
+    name: string;
+    wardType: IpCatalogWardType | "";
+  }>({ code: "", name: "", wardType: "general" });
 
   const [roomDialog, setRoomDialog] = useState<
     "create" | { id: string; roomNumber: string; defaultCategoryId: string | null } | null
@@ -189,7 +203,7 @@ export function IpCatalogAdminPanel() {
   } | null>(null);
 
   const openCreateWard = () => {
-    setWardForm({ code: "", name: "" });
+    setWardForm({ code: "", name: "", wardType: "general" });
     setWardDialog("create");
   };
 
@@ -198,25 +212,36 @@ export function IpCatalogAdminPanel() {
       toast.error("Code and name are required.");
       return;
     }
+    const wardType = wardForm.wardType || undefined;
     if (wardDialog === "create") {
       await mutations.createWard.mutateAsync({
         code: wardForm.code.trim(),
         name: wardForm.name.trim(),
+        wardType,
       });
     } else if (wardDialog && typeof wardDialog === "object") {
       await mutations.updateWard.mutateAsync({
         wardId: wardDialog.id,
-        body: { code: wardForm.code.trim(), name: wardForm.name.trim() },
+        body: {
+          code: wardForm.code.trim(),
+          name: wardForm.name.trim(),
+          wardType: wardType ?? null,
+        },
       });
     }
     setWardDialog(null);
   };
 
+  const activeCategories = useMemo(
+    () => (categoriesQuery.data ?? []).filter((c) => c.isActive),
+    [categoriesQuery.data],
+  );
+
   const openCreateRoom = () => {
     setRoomForm({
       wardId: activeWards[0]?.id ?? "",
       roomNumber: "",
-      defaultCategoryId: "",
+      defaultCategoryId: activeCategories[0]?.id ?? "",
     });
     setRoomDialog("create");
   };
@@ -224,6 +249,12 @@ export function IpCatalogAdminPanel() {
   const submitRoom = async () => {
     if (!roomForm.wardId || !roomForm.roomNumber.trim()) {
       toast.error("Ward and room number are required.");
+      return;
+    }
+    if (!roomForm.defaultCategoryId) {
+      toast.error(
+        "Select a tariff category. Create one under the Tariffs tab first.",
+      );
       return;
     }
   if (roomDialog === "create") {
@@ -398,6 +429,7 @@ export function IpCatalogAdminPanel() {
                 <TableRow>
                   <TableHead>Code</TableHead>
                   <TableHead>Name</TableHead>
+                  <TableHead>Type</TableHead>
                   <TableHead>Rooms</TableHead>
                   <TableHead>Beds</TableHead>
                   <TableHead>Occupied</TableHead>
@@ -409,14 +441,14 @@ export function IpCatalogAdminPanel() {
               <TableBody>
                 {wardsQuery.isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8">
+                    <TableCell colSpan={9} className="text-center py-8">
                       Loading…
                     </TableCell>
                   </TableRow>
                 ) : wardsQuery.isError ? (
                   <TableRow>
                     <TableCell
-                      colSpan={8}
+                      colSpan={9}
                       className="text-center py-8 text-destructive text-sm"
                     >
                       {getIpCatalogApiErrorMessage(
@@ -428,7 +460,7 @@ export function IpCatalogAdminPanel() {
                 ) : wards.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={8}
+                      colSpan={9}
                       className="text-center py-8 text-muted-foreground text-sm"
                     >
                       No wards for{" "}
@@ -443,6 +475,9 @@ export function IpCatalogAdminPanel() {
                     <TableRow key={w.id}>
                       <TableCell>{w.code}</TableCell>
                       <TableCell>{w.name}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {ipWardTypeLabel(w.wardType)}
+                      </TableCell>
                       <TableCell>{w.roomCount}</TableCell>
                       <TableCell>{w.bedCount}</TableCell>
                       <TableCell>{w.occupiedBedCount}</TableCell>
@@ -460,7 +495,11 @@ export function IpCatalogAdminPanel() {
                             size="icon"
                             variant="ghost"
                             onClick={() => {
-                              setWardForm({ code: w.code, name: w.name });
+                              setWardForm({
+                                code: w.code,
+                                name: w.name,
+                                wardType: w.wardType ?? "general",
+                              });
                               setWardDialog(w);
                             }}
                           >
@@ -543,6 +582,17 @@ export function IpCatalogAdminPanel() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {(roomsQuery.data ?? []).length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={canEdit ? 7 : 6}
+                      className="py-8 text-center text-sm text-muted-foreground"
+                    >
+                      No rooms yet. Add a ward, create a tariff under Tariffs,
+                      then add a room with a category assigned.
+                    </TableCell>
+                  </TableRow>
+                ) : null}
                 {(roomsQuery.data ?? []).map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>{r.wardName}</TableCell>
@@ -607,6 +657,14 @@ export function IpCatalogAdminPanel() {
                 ))}
               </TableBody>
             </Table>
+            {(roomsQuery.data ?? []).some(
+              (r) => !r.defaultCategoryId || r.ratePerDayPaise == null,
+            ) ? (
+              <p className="mt-2 text-xs text-amber-800">
+                Some rooms have no tariff category — edit the room and pick a
+                category under Tariffs to show daily rent.
+              </p>
+            ) : null}
           </div>
         </TabsContent>
 
@@ -883,6 +941,29 @@ export function IpCatalogAdminPanel() {
                 }
               />
             </div>
+            <div>
+              <Label>Ward type</Label>
+              <Select
+                value={wardForm.wardType || "general"}
+                onValueChange={(v) =>
+                  setWardForm((s) => ({
+                    ...s,
+                    wardType: v as IpCatalogWardType,
+                  }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {IP_WARD_TYPE_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setWardDialog(null)}>
@@ -938,30 +1019,36 @@ export function IpCatalogAdminPanel() {
               />
             </div>
             <div>
-              <Label>Category (tariff)</Label>
+              <Label>Category (tariff) *</Label>
               <Select
-                value={roomForm.defaultCategoryId || "__none"}
+                value={roomForm.defaultCategoryId || undefined}
                 onValueChange={(v) =>
                   setRoomForm((s) => ({
                     ...s,
-                    defaultCategoryId: v === "__none" ? "" : v,
+                    defaultCategoryId: v,
                   }))
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Optional" />
+                  <SelectValue placeholder="Select tariff category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none">None</SelectItem>
-                  {(categoriesQuery.data ?? [])
-                    .filter((c) => c.isActive)
-                    .map((c) => (
+                  {activeCategories.length === 0 ? (
+                    <SelectItem value="__missing" disabled>
+                      No tariffs — add under Tariffs tab first
+                    </SelectItem>
+                  ) : (
+                    activeCategories.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.name} ({formatPaiseAsInr(c.ratePerDayPaise)}/day)
                       </SelectItem>
-                    ))}
+                    ))
+                  )}
                 </SelectContent>
               </Select>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Daily rent on the Rooms list comes from this category.
+              </p>
             </div>
           </div>
           <DialogFooter>

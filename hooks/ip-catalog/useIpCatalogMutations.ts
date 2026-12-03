@@ -32,7 +32,11 @@ export const useIpCatalogMutations = () => {
   const updateWard = useMutation({
     mutationFn: (args: {
       wardId: string;
-      body: { code?: string; name?: string };
+      body: {
+        code?: string;
+        name?: string;
+        wardType?: import("@/types/ip-catalog.types").IpCatalogWardType | null;
+      };
     }) => ipCatalogService.updateWard(args.wardId, args.body),
     onSuccess: () => {
       toast.success("Ward updated.");

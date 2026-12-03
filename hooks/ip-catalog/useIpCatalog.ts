@@ -17,7 +17,8 @@ export const useIpCatalogDashboard = (wardId?: string, enabled = true) => {
     queryKey: [...ipCatalogKeys.dashboard(wardId), organizationId],
     queryFn: () => ipCatalogService.getDashboard(wardId ? { wardId } : undefined),
     enabled: enabled && isScopeReady,
-    staleTime: 30_000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 };
 
@@ -27,7 +28,8 @@ export const useIpCatalogWards = (includeInactive = true, enabled = true) => {
     queryKey: [...ipCatalogKeys.wards(includeInactive), organizationId],
     queryFn: () => ipCatalogService.listWards(includeInactive),
     enabled: enabled && isScopeReady,
-    staleTime: 30_000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 };
 
@@ -60,7 +62,7 @@ export const useIpCatalogBeds = (
   },
   enabled = true,
 ) => {
-  const { organizationId } = useTenantScope();
+  const { organizationId, isScopeReady } = useTenantScope();
   const filters = {
     wardId: params?.wardId,
     roomId: params?.roomId,
@@ -69,8 +71,9 @@ export const useIpCatalogBeds = (
   return useQuery({
     queryKey: [...ipCatalogKeys.beds(filters), organizationId],
     queryFn: () => ipCatalogService.listBeds(filters),
-    enabled,
-    staleTime: 30_000,
+    enabled: enabled && isScopeReady,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 };
 

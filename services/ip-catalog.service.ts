@@ -39,12 +39,23 @@ export const ipCatalogService = {
     }));
   },
 
-  createWard: async (body: { code: string; name: string }) => {
+  createWard: async (body: {
+    code: string;
+    name: string;
+    wardType?: import("@/types/ip-catalog.types").IpCatalogWardType | null;
+  }) => {
     const response = await api.post(`${base}/wards`, body);
     return response.data.data;
   },
 
-  updateWard: async (wardId: string, body: { code?: string; name?: string }) => {
+  updateWard: async (
+    wardId: string,
+    body: {
+      code?: string;
+      name?: string;
+      wardType?: import("@/types/ip-catalog.types").IpCatalogWardType | null;
+    },
+  ) => {
     const response = await api.patch(`${base}/wards/${wardId}`, body);
     return response.data.data;
   },
@@ -66,7 +77,11 @@ export const ipCatalogService = {
         includeInactive: params?.includeInactive ? "true" : undefined,
       },
     });
-    return response.data.data;
+    const rows = response.data.data ?? [];
+    return rows.map((r: IpCatalogRoom & { _id?: string }) => ({
+      ...r,
+      id: r.id ?? r._id?.toString() ?? "",
+    }));
   },
 
   createRoom: async (body: {

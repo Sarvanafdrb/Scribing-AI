@@ -25,6 +25,7 @@ import {
 import type { DischargeDisposition } from "@/types/encounter.types";
 import type { AiNotes } from "@/types/ai-notes.types";
 import { formatDateTimeLocalInput } from "@/utils/datetime.utils";
+import { invalidateIpCatalogQueries } from "@/utils/invalidate-ip-catalog";
 
 interface DischargePatientModalProps {
   sessionId: string;
@@ -127,7 +128,10 @@ export function DischargePatientModal({
 
       // Navigate immediately; refresh queue in the background.
       router.replace("/doctor/workspace");
-      void queryClient.invalidateQueries({ queryKey: sessionKeys.lists() });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: sessionKeys.lists() }),
+        invalidateIpCatalogQueries(queryClient),
+      ]);
       void queryClient.removeQueries({
         queryKey: sessionKeys.detail(sessionId),
       });

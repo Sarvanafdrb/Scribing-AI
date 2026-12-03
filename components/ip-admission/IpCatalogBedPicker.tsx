@@ -16,6 +16,7 @@ import { ipAdmissionBillingService } from "@/services/ip-admission-billing.servi
 import { formatPaiseAsInr } from "@/utils/ip-money.utils";
 import { useTenantScope } from "@/hooks/useTenantScope";
 import type { AvailableCatalogBed } from "@/types/ip-admission-billing.types";
+import type { IpCatalogRoom } from "@/types/ip-catalog.types";
 
 export const ipAdmissionPickerKeys = {
   wards: (orgId: string) =>
@@ -140,16 +141,17 @@ export function IpCatalogBedPicker({
     enabled: enabled && scopeReady && Boolean(scopeOrg) && !isClinical && Boolean(wardId),
   });
 
-  const clinicalRooms = useMemo(() => {
+  const clinicalRooms = useMemo((): Pick<
+    IpCatalogRoom,
+  "id" | "roomNumber" | "categoryName" | "ratePerDayPaise" | "isActive"
+  >[] => {
     if (!wardId) return [];
     const map = new Map<
       string,
-      {
-        id: string;
-        roomNumber: string;
-        categoryName: string | null;
-        ratePerDayPaise: number | null;
-      }
+      Pick<
+        IpCatalogRoom,
+        "id" | "roomNumber" | "categoryName" | "ratePerDayPaise" | "isActive"
+      >
     >();
     for (const bed of clinicalAvailableQuery.data ?? []) {
       if (bed.wardId !== wardId) continue;
@@ -159,6 +161,7 @@ export function IpCatalogBedPicker({
           roomNumber: bed.roomNumber,
           categoryName: bed.categoryName,
           ratePerDayPaise: bed.ratePerDayPaise,
+          isActive: true,
         });
       }
     }
@@ -167,7 +170,12 @@ export function IpCatalogBedPicker({
     );
   }, [clinicalAvailableQuery.data, wardId]);
 
-  const roomOptions = isClinical ? clinicalRooms : roomsQuery.data ?? [];
+  const roomOptions: Array<
+    Pick<
+      IpCatalogRoom,
+      "id" | "roomNumber" | "categoryName" | "ratePerDayPaise" | "isActive"
+    >
+  > = isClinical ? clinicalRooms : (roomsQuery.data ?? []);
 
   const bedsQuery = useQuery({
     queryKey: ipAdmissionPickerKeys.beds(scopeOrg, wardId, roomId),

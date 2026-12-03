@@ -22,6 +22,7 @@ import type { Session, SessionUser } from "@/types/session.types";
 import type { AuthUser } from "@/types/auth.types";
 import { formatDateTimeLocalInput } from "@/utils/datetime.utils";
 import { IpCatalogBedPicker } from "@/components/ip-admission/IpCatalogBedPicker";
+import { invalidateIpCatalogQueries } from "@/utils/invalidate-ip-catalog";
 
 const resolveEntityId = (value: unknown): string => {
   if (!value) return "";
@@ -190,6 +191,7 @@ export function AdmitPatientModal({
           queryKey: sessionKeys.detail(sessionId),
         }),
         queryClient.invalidateQueries({ queryKey: sessionKeys.lists() }),
+        invalidateIpCatalogQueries(queryClient),
       ]);
       toast.success("Patient admitted — encounter is now IP");
     },

@@ -1,0 +1,46 @@
+import axios from "axios";
+import { api } from "@/services/api";
+const base = (id: string) => `/ip-admission/encounters/${encodeURIComponent(id)}/mar`;
+export type IpMarHistoryEvent = {
+  id: string;
+  status: string;
+  medicineName: string;
+  administeredQuantity: number;
+  unitOfMeasure?: string;
+  route?: string;
+  administeredAt: string | null;
+  recordedAt: string;
+  administeredByName?: string | null;
+  notes: string | null;
+  reason: string | null;
+  batchNumberSnapshot: string;
+};
+export type IpMarBoardLine = {
+  orderId: string;
+  prescriptionId?: string;
+  prescriptionLineId: string;
+  medicineName: string;
+  strength: string;
+  prescribedDoseQuantity: number;
+  dispensedQuantity: number;
+  administeredQuantity: number;
+  remainingToAdminister: number;
+  unitOfMeasure: string;
+  route: string;
+  status: string;
+  eligibility: string;
+  batchNumberSnapshot: string;
+  latestDispenseId: string | null;
+};
+export type IpMarBoard = {
+  patient: { name: string; patientCode?: string; id?: string } | null;
+  encounter: { code?: string; admittedAt: string | null };
+  location: Record<string, string | null>;
+  attendingDoctor: string | null;
+  schedulePolicyNote: string;
+  lines: IpMarBoardLine[];
+  history: IpMarHistoryEvent[];
+};
+export type RecordIpMarEventInput = { orderId: string; prescriptionLineId: string; status: string; administeredQuantity?: number; administeredAt?: string; route?: string; notes?: string; reason?: string; clientReferenceId: string; dispenseId?: string };
+export const getIpMarApiErrorMessage = (e: unknown, f: string) => axios.isAxiosError(e) && typeof e.response?.data?.message === "string" ? e.response.data.message : e instanceof Error ? e.message : f;
+export const ipMarService = { getBoard: async (encounterId: string) => (await api.get(base(encounterId))).data.data as IpMarBoard, recordEvent: async (encounterId: string, body: RecordIpMarEventInput) => (await api.post(`${base(encounterId)}/events`, body)).data.data as { id: string; idempotent: boolean } };

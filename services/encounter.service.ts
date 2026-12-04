@@ -9,6 +9,10 @@ import type {
   IpRoundListItem,
 } from "@/types/encounter.types";
 import type { Session } from "@/types/session.types";
+import type {
+  IpVitalsTimeline,
+  StructuredDischargeSummary,
+} from "@/types/ip-clinical.types";
 
 export const encounterService = {
   getForSession: async (sessionId: string): Promise<EncounterBundle> => {
@@ -145,6 +149,22 @@ export const encounterService = {
     const response = await api.get(
       `/sessions/round-schedules/${roundScheduleId}/assignment-preview`,
       { params: { doctorId } },
+    );
+    return response.data.data;
+  },
+
+  getStructuredDischargeSummary: async (
+    encounterId: string,
+  ): Promise<StructuredDischargeSummary> => {
+    const response = await api.get(
+      `/sessions/encounters/${encounterId}/structured-discharge-summary`,
+    );
+    return response.data.data;
+  },
+
+  getVitalsTimeline: async (encounterId: string): Promise<IpVitalsTimeline> => {
+    const response = await api.get(
+      `/sessions/encounters/${encounterId}/vitals-timeline`,
     );
     return response.data.data;
   },

@@ -194,6 +194,27 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     message: "You do not have permission to manage the IP bed catalog.",
   },
   {
+    pattern: /^\/ip-census(\/|$)/,
+    permission: ["IP_ADMISSION_VIEW", "IP_NURSING_VIEW", "ip_admission:read", "ip_nursing:read"],
+    message: "You do not have permission to view the IP census.",
+  },
+  {
+    pattern: /^\/ip-nursing\/encounters\/[^/]+\/mar(\/|$)/,
+    permission: [
+      "IP_MAR_VIEW",
+      "IP_MAR_ADMINISTER",
+      "ip_mar:read",
+      "IP_NURSING_VIEW",
+      "ip_nursing:read",
+    ],
+    message: "You do not have permission to access the medication administration record.",
+  },
+  {
+    pattern: /^\/ip-nursing(\/|$)/,
+    permission: ["IP_NURSING_VIEW", "ip_nursing:read"],
+    message: "You do not have permission to access IP nursing.",
+  },
+  {
     pattern: /^\/ip-pharmacy(\/|$)/,
     permission: ["IP_MEDICINE_VIEW", "ip_medicine:read"],
     message: "You do not have permission to access IP pharmacy.",

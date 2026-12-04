@@ -31,6 +31,10 @@ export function resolveOperationalHomePath(
     return "/doctor";
   }
 
+  if (hasPermissionCode(permissions, "IP_NURSING_VIEW")) {
+    return "/ip-nursing";
+  }
+
   if (hasPermissionCode(permissions, "PATIENT_VIEW")) {
     return "/patients";
   }

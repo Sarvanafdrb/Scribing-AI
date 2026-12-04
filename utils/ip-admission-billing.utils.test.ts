@@ -255,6 +255,40 @@ describe("ip-admission catalog bed picker API paths", () => {
   });
 });
 
+describe("routePermissions IP MAR", () => {
+  it("allows MAR sub-route with IP_MAR_VIEW", () => {
+    const access = resolveRouteAccess("/ip-nursing/encounters/abc/mar", {
+      permissions: ["IP_MAR_VIEW"],
+    } as never);
+    assert.equal(access.allowed, true);
+  });
+});
+
+describe("routePermissions IP nursing", () => {
+  it("allows IP nursing route with IP_NURSING_VIEW", () => {
+    const access = resolveRouteAccess("/ip-nursing", {
+      permissions: ["IP_NURSING_VIEW"],
+    } as never);
+    assert.equal(access.allowed, true);
+  });
+
+  it("denies IP nursing without IP_NURSING_VIEW", () => {
+    const access = resolveRouteAccess("/ip-nursing", {
+      permissions: ["PATIENT_VIEW"],
+    } as never);
+    assert.equal(access.allowed, false);
+  });
+});
+
+describe("routePermissions IP census", () => {
+  it("allows IP census route with IP_ADMISSION_VIEW", () => {
+    const access = resolveRouteAccess("/ip-census", {
+      permissions: ["IP_ADMISSION_VIEW"],
+    } as never);
+    assert.equal(access.allowed, true);
+  });
+});
+
 describe("routePermissions IP catalog", () => {
   it("allows IP catalog route with IP_ADMISSION_VIEW", () => {
     const access = resolveRouteAccess("/ip-catalog", {

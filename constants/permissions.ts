@@ -34,6 +34,18 @@ export const PERMISSION_MODULES = [
     legacySlug: "ip_admission",
   },
   {
+    id: "ip_nursing",
+    label: "IP Nursing",
+    prefix: "IP_NURSING",
+    legacySlug: "ip_nursing",
+  },
+  {
+    id: "ip_mar",
+    label: "IP Medication Administration (MAR)",
+    prefix: "IP_MAR",
+    legacySlug: "ip_mar",
+  },
+  {
     id: "sos",
     label: "SOS Emergency",
     prefix: "SOS",
@@ -63,7 +75,22 @@ const aliasEntries: Array<[string, string]> = PERMISSION_MODULES.flatMap((module
   }).flat(),
 );
 
-aliasEntries.push(["dashboard:read", "SETTINGS_VIEW"], ["report:read", "REPORT_VIEW"]);
+aliasEntries.push(
+  ["dashboard:read", "SETTINGS_VIEW"],
+  ["report:read", "REPORT_VIEW"],
+  ["ip_pharmacy:stock_view", "IP_PHARMACY_STOCK_VIEW"],
+  ["ip_pharmacy:stock_receive", "IP_PHARMACY_STOCK_RECEIVE"],
+  ["ip_pharmacy:stock_adjust", "IP_PHARMACY_STOCK_ADJUST"],
+  ["ip_pharmacy:batch_manage", "IP_PHARMACY_BATCH_MANAGE"],
+  ["ip_nursing:read", "IP_NURSING_VIEW"],
+  ["ip_nursing:update", "IP_NURSING_EDIT"],
+  ["ip_nursing:create", "IP_NURSING_CREATE"],
+  ["ip_mar:read", "IP_MAR_VIEW"],
+  ["ip_mar:update", "IP_MAR_EDIT"],
+  ["ip_mar:create", "IP_MAR_CREATE"],
+  ["ip_mar:administer", "IP_MAR_ADMINISTER"],
+  ["ip_mar:cancel", "IP_MAR_CANCEL"],
+);
 
 export const PERMISSION_CODE_ALIASES = new Map<string, string>(aliasEntries);
 
@@ -123,9 +150,23 @@ export const AVAILABILITY_EDIT = "AVAILABILITY_EDIT";
 export const IP_ADMISSION_VIEW = "IP_ADMISSION_VIEW";
 export const IP_ADMISSION_EDIT = "IP_ADMISSION_EDIT";
 export const IP_ADMISSION_CREATE = "IP_ADMISSION_CREATE";
+export const IP_NURSING_VIEW = "IP_NURSING_VIEW";
+export const IP_NURSING_EDIT = "IP_NURSING_EDIT";
+export const IP_NURSING_CREATE = "IP_NURSING_CREATE";
+export const IP_MAR_VIEW = "IP_MAR_VIEW";
+export const IP_MAR_EDIT = "IP_MAR_EDIT";
+export const IP_MAR_CREATE = "IP_MAR_CREATE";
+export const IP_MAR_ADMINISTER = "IP_MAR_ADMINISTER";
+export const IP_MAR_CANCEL = "IP_MAR_CANCEL";
 export const IP_MEDICINE_VIEW = "IP_MEDICINE_VIEW";
 export const IP_MEDICINE_EDIT = "IP_MEDICINE_EDIT";
 export const IP_MEDICINE_CREATE = "IP_MEDICINE_CREATE";
+
+/** Granular pharmacy inventory (API also accepts IP_MEDICINE_* fallbacks). */
+export const IP_PHARMACY_STOCK_VIEW = "IP_PHARMACY_STOCK_VIEW";
+export const IP_PHARMACY_STOCK_RECEIVE = "IP_PHARMACY_STOCK_RECEIVE";
+export const IP_PHARMACY_STOCK_ADJUST = "IP_PHARMACY_STOCK_ADJUST";
+export const IP_PHARMACY_BATCH_MANAGE = "IP_PHARMACY_BATCH_MANAGE";
 
 export function canViewIpAdmissionBilling(
   permissions: string[],
@@ -173,6 +214,59 @@ export function canRecordIpMedicinePaymentFromPermissions(
 ): boolean {
   if (isSuperAdmin) return true;
   return hasPermissionCode(permissions, IP_MEDICINE_CREATE);
+}
+
+export function canViewIpNursing(permissions: string[], isSuperAdmin = false): boolean {
+  if (isSuperAdmin) return true;
+  return (
+    hasPermissionCode(permissions, IP_NURSING_VIEW) ||
+    hasPermissionCode(permissions, IP_ADMISSION_VIEW)
+  );
+}
+
+export function canDocumentIpNursing(
+  permissions: string[],
+  isSuperAdmin = false,
+): boolean {
+  if (isSuperAdmin) return true;
+  return (
+    hasPermissionCode(permissions, IP_NURSING_EDIT) ||
+    hasPermissionCode(permissions, IP_NURSING_CREATE)
+  );
+}
+
+export function canViewIpMar(permissions: string[], isSuperAdmin = false): boolean {
+  if (isSuperAdmin) return true;
+  return (
+    hasPermissionCode(permissions, IP_MAR_VIEW) ||
+    hasPermissionCode(permissions, IP_NURSING_VIEW) ||
+    hasPermissionCode(permissions, IP_MEDICINE_VIEW) ||
+    hasPermissionCode(permissions, "SESSION_VIEW") ||
+    hasPermissionCode(permissions, "session:read")
+  );
+}
+
+export function canAdministerIpMar(
+  permissions: string[],
+  isSuperAdmin = false,
+): boolean {
+  if (isSuperAdmin) return true;
+  return (
+    hasPermissionCode(permissions, IP_MAR_ADMINISTER) ||
+    hasPermissionCode(permissions, IP_MAR_CREATE)
+  );
+}
+
+export function canRecordIpMarException(
+  permissions: string[],
+  isSuperAdmin = false,
+): boolean {
+  if (isSuperAdmin) return true;
+  return (
+    hasPermissionCode(permissions, IP_MAR_ADMINISTER) ||
+    hasPermissionCode(permissions, IP_MAR_CREATE) ||
+    hasPermissionCode(permissions, IP_MAR_EDIT)
+  );
 }
 
 export function canManageAllUsersFromPermissions(

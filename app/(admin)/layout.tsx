@@ -41,6 +41,7 @@ import { NotificationBell } from "@/components/shared/NotificationBell";
 import { StaffWorkspaceProfileDropdown } from "@/components/shared/StaffWorkspaceProfileDropdown";
 import { AccessDenied } from "@/components/shared/AccessDenied";
 import { resolveRouteAccess } from "@/utils/routePermissions";
+import { isIpStaffAdminRoute } from "@/utils/is-ip-staff-admin-route";
 
 const menuItems = [
   {
@@ -152,6 +153,18 @@ const menuItems = [
     permission: "IP_ADMISSION_VIEW",
   },
   {
+    path: "/ip-census",
+    label: "IP Census",
+    icon: Hospital,
+    permission: "IP_ADMISSION_VIEW",
+  },
+  {
+    path: "/ip-nursing",
+    label: "IP Nursing",
+    icon: HeartPulse,
+    permission: "IP_NURSING_VIEW",
+  },
+  {
     path: "/ip-pharmacy",
     label: "IP Pharmacy",
     icon: Package,
@@ -197,10 +210,7 @@ export default function AdminLayout({
     }
 
     const home = resolveAuthenticatedHomePath(user, token);
-    const isIpStaffRoute =
-      pathname.startsWith("/ip-billing") ||
-      pathname.startsWith("/ip-catalog") ||
-      pathname.startsWith("/ip-rounds");
+    const isIpStaffRoute = isIpStaffAdminRoute(pathname);
     if (!isIpStaffRoute && home === "/doctor") {
       router.replace(home);
       return;
@@ -237,10 +247,7 @@ export default function AdminLayout({
   }
 
   const home = resolveAuthenticatedHomePath(user, token);
-  const isIpStaffRoute =
-    pathname.startsWith("/ip-billing") ||
-    pathname.startsWith("/ip-catalog") ||
-    pathname.startsWith("/ip-rounds");
+  const isIpStaffRoute = isIpStaffAdminRoute(pathname);
   if (!isIpStaffRoute && home === "/doctor") {
     return null;
   }

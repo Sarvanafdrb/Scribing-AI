@@ -33,6 +33,7 @@ describe("permission matrix IP modules", () => {
     assert.ok(labels.includes("IP Bed Catalog"));
     assert.ok(labels.includes("IP Rounds"));
     assert.ok(labels.includes("IP Pharmacy"));
+    assert.ok(labels.includes("IP MAR"));
     assert.ok(labels.includes("Sessions"));
     assert.equal(
       labels.filter((l) => l === "IP Pharmacy").length,

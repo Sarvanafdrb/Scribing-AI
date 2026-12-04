@@ -7,7 +7,9 @@ import { hasPermission, isSuperAdminUser } from "@/types/auth.types";
 import { AccessDenied } from "@/components/shared/AccessDenied";
 
 interface PermissionGuardProps {
-  permission: string | string[];
+  permission?: string | string[];
+  /** @deprecated Use `permission` — kept for older pages that passed the wrong prop name */
+  permissions?: string | string[];
   requireAll?: boolean;
   children: ReactNode;
   message?: string;
@@ -16,6 +18,7 @@ interface PermissionGuardProps {
 
 export function PermissionGuard({
   permission,
+  permissions,
   requireAll = false,
   children,
   message,
@@ -34,13 +37,19 @@ export function PermissionGuard({
     );
   }
 
-  const permissions = Array.isArray(permission) ? permission : [permission];
+  const requiredCodes = permission ?? permissions;
+  const requiredList = Array.isArray(requiredCodes)
+    ? requiredCodes
+    : requiredCodes
+      ? [requiredCodes]
+      : [];
   const isSuperAdmin = isSuperAdminUser(user, token);
   const allowed =
     isSuperAdmin ||
-    (requireAll
-      ? permissions.every((code) => hasPermission(user, code, token))
-      : permissions.some((code) => hasPermission(user, code, token)));
+    (requiredList.length > 0 &&
+      (requireAll
+        ? requiredList.every((code) => hasPermission(user, code, token))
+        : requiredList.some((code) => hasPermission(user, code, token))));
 
   if (!allowed) {
     return fallback ?? <AccessDenied message={message} />;

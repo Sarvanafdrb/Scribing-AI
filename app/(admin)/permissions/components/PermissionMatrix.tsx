@@ -67,13 +67,17 @@ export function PermissionMatrix({
       matrixRows.map((row) => ({
         row,
         items: PERMISSION_ACTIONS.map((action) => {
-          const permission = isActionShownForMatrixRow(row, action.id)
-            ? permissions.find(
+          if (!isActionShownForMatrixRow(row, action.id)) {
+            return { action, permission: undefined };
+          }
+          const codeOverride = row.permissionCodeByColumn?.[action.id];
+          const permission = codeOverride
+            ? permissions.find((item) => item.code === codeOverride)
+            : permissions.find(
                 (item) =>
                   item.module === row.sourceModuleId &&
                   item.action === action.id,
-              )
-            : undefined;
+              );
           return { action, permission };
         }),
       })),

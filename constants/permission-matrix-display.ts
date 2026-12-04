@@ -12,9 +12,16 @@ export type PermissionMatrixDisplayRow = {
   sourceModuleId: string;
   /** When set, only these action columns show checkboxes (others show —). */
   onlyActions?: readonly PermissionActionId[];
+  /** Map standard matrix column id → permission `code` (e.g. supplemental MAR actions). */
+  permissionCodeByColumn?: Partial<Record<PermissionActionId, string>>;
 };
 
-const HIDDEN_MATRIX_MODULES = new Set(["ip_admission", "ip_medicine"]);
+const HIDDEN_MATRIX_MODULES = new Set([
+  "ip_admission",
+  "ip_medicine",
+  "ip_nursing",
+  "ip_mar",
+]);
 
 const IP_PAGE_ROWS: PermissionMatrixDisplayRow[] = [
   { rowKey: "ip-billing", label: "IP Billing", sourceModuleId: "ip_admission" },
@@ -22,6 +29,26 @@ const IP_PAGE_ROWS: PermissionMatrixDisplayRow[] = [
     rowKey: "ip-catalog",
     label: "IP Bed Catalog",
     sourceModuleId: "ip_admission",
+  },
+  {
+    rowKey: "ip-census",
+    label: "IP Census",
+    sourceModuleId: "ip_admission",
+  },
+  {
+    rowKey: "ip-nursing",
+    label: "IP Nursing",
+    sourceModuleId: "ip_nursing",
+  },
+  {
+    rowKey: "ip-mar",
+    label: "IP MAR",
+    sourceModuleId: "ip_mar",
+    onlyActions: ["view", "create", "edit"],
+    permissionCodeByColumn: {
+      create: "IP_MAR_ADMINISTER",
+      edit: "IP_MAR_CANCEL",
+    },
   },
   {
     rowKey: "ip-rounds",

@@ -26,6 +26,7 @@ import type { DischargeDisposition } from "@/types/encounter.types";
 import type { AiNotes } from "@/types/ai-notes.types";
 import { formatDateTimeLocalInput } from "@/utils/datetime.utils";
 import { invalidateIpCatalogQueries } from "@/utils/invalidate-ip-catalog";
+import { StructuredDischargeSummaryPanel } from "@/components/ip-clinical/StructuredDischargeSummaryPanel";
 
 interface DischargePatientModalProps {
   sessionId: string;
@@ -216,6 +217,18 @@ export function DischargePatientModal({
             />
             Generate Discharge Summary (PDF)
           </label>
+
+          {session?.encounterId ? (
+            <div className="max-h-64 overflow-y-auto rounded-xl border border-gray-200 p-3">
+              <p className="text-xs font-medium text-gray-500 mb-2">
+                Structured summary preview (review only)
+              </p>
+              <StructuredDischargeSummaryPanel
+                encounterId={String(session.encounterId)}
+                enabled={open}
+              />
+            </div>
+          ) : null}
         </div>
 
         <DialogFooter>

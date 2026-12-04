@@ -36,6 +36,8 @@ import { AssignCatalogBedDialog } from "@/components/ip-billing/AssignCatalogBed
 import { TransferCatalogBedDialog } from "@/components/ip-billing/TransferCatalogBedDialog";
 import { IpRunningAccountSection } from "@/components/ip-billing/IpRunningAccountSection";
 import { IpMedicineOrdersByRoundPanel } from "@/components/ip-medicine/IpMedicineOrdersByRoundPanel";
+import { IpVitalsFlowsheetPanel } from "@/components/ip-clinical/IpVitalsFlowsheetPanel";
+import { StructuredDischargeSummaryPanel } from "@/components/ip-clinical/StructuredDischargeSummaryPanel";
 import { getIpMedicineApiErrorMessage } from "@/services/ip-medicine-billing.service";
 import { ipMedicineBillingOrdersQuery } from "@/services/ip-medicine-billing.queries";
 import { useAccessControl } from "@/hooks/useAccessControl";
@@ -644,6 +646,26 @@ export function IpBillingDesk({ encounterId }: IpBillingDeskProps) {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section className="glass rounded-3xl p-6 space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Inpatient vitals flowsheet</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Vitals documented on each inpatient consultation session (historical timeline).
+          </p>
+        </div>
+        <IpVitalsFlowsheetPanel encounterId={encounterId} />
+      </section>
+
+      <section className="glass rounded-3xl p-6 space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Structured discharge summary (preview)</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Assembled from documented records only — for clinician review before discharge.
+          </p>
+        </div>
+        <StructuredDischargeSummaryPanel encounterId={encounterId} />
       </section>
 
       {canViewIpMedicineBillingSummary() ? (

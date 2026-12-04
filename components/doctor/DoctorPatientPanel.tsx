@@ -42,6 +42,7 @@ import {
   getWard,
 } from "@/utils/encounter.utils";
 import { cn } from "@/lib/utils";
+import { IpMarHistoryPanel } from "@/components/ip-mar/IpMarHistoryPanel";
 
 interface DoctorPatientPanelProps {
   sessionId: string;
@@ -268,6 +269,16 @@ export function DoctorPatientPanel({ sessionId }: DoctorPatientPanelProps) {
           </p>
         )}
       </section>
+
+      {isIp && session?.encounterId ? (
+        <section className="glass rounded-3xl p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
+            <Pill className="h-3.5 w-3.5" />
+            Medication administration
+          </h3>
+          <IpMarHistoryPanel encounterId={String(session.encounterId)} />
+        </section>
+      ) : null}
 
       <section className="glass rounded-3xl p-4">
         <h3 className="mb-3 text-[10px] font-semibold tracking-wider text-gray-400 uppercase">

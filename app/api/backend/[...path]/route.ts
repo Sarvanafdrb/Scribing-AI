@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  applyClientIpForwardingHeaders,
+  PROXY_CLIENT_IP_HEADERS,
+} from "@/lib/api-proxy-headers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +43,7 @@ const ALLOWED_REQUEST_HEADERS = new Set([
   "accept",
   "x-workspace-id",
   "x-requested-with",
+  ...PROXY_CLIENT_IP_HEADERS,
 ]);
 
 const STRIP_RESPONSE_HEADERS = new Set([
@@ -68,6 +73,8 @@ const buildForwardHeaders = (request: NextRequest) => {
     if (!ALLOWED_REQUEST_HEADERS.has(lower)) return;
     headers.set(key, value);
   });
+
+  applyClientIpForwardingHeaders(headers, request.headers);
 
   return headers;
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -44,6 +44,12 @@ const getLoginErrorMessage = (error: unknown): string => {
     const status = error.response.status;
     const message = (error.response.data as { message?: string })?.message;
 
+    if (status === 429) {
+      return (
+        message ||
+        "Too many login attempts. Please wait a few minutes and try again."
+      );
+    }
     if (status === 503 && message) return message;
     if (message) return message;
 
@@ -70,6 +76,7 @@ export default function LoginPage() {
   const { selectWorkspace } = useWorkspaceSelection();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const submittingRef = useRef(false);
   const mounted = useMounted();
 
   const {
@@ -86,6 +93,8 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setIsLoading(true);
 
     try {
@@ -145,6 +154,7 @@ export default function LoginPage() {
         description: getLoginErrorMessage(error),
       });
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
   };

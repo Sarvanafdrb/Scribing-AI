@@ -749,7 +749,8 @@ function QueueTableRow({
             {statusStyle.label}
           </Badge>
         ) : item.encounterType === "IP" ? (
-          item.readyForDischargeWorkflow || item.encounter?.status === "ready_for_discharge" ? (
+          item.readyForDischargeWorkflow ||
+          item.encounter?.status === "ready_for_discharge" ? (
             <Badge
               variant="outline"
               className="rounded-full border-amber-200 text-amber-800 dark:text-amber-200"

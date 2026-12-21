@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { authService } from "@/services/auth.service";
 import Link from "next/link";
 import { STRICT_EMAIL_REGEX } from "@/lib/validation";
@@ -10,9 +10,11 @@ export function ForgotPasswordForm() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setError("");
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -24,6 +26,7 @@ export function ForgotPasswordForm() {
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
 
     try {
@@ -32,6 +35,7 @@ export function ForgotPasswordForm() {
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to send reset email");
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };

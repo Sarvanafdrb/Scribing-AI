@@ -1,0 +1,14 @@
+export const surgeryKeys = {
+  all: ["surgeries"] as const,
+  lists: () => [...surgeryKeys.all, "list"] as const,
+  list: (filters: Record<string, unknown>) =>
+    [...surgeryKeys.lists(), filters] as const,
+  dashboard: (filters: Record<string, unknown>) =>
+    [...surgeryKeys.all, "dashboard", filters] as const,
+  details: () => [...surgeryKeys.all, "detail"] as const,
+  detail: (id: string) => [...surgeryKeys.details(), id] as const,
+  staff: (filters: Record<string, unknown>) =>
+    [...surgeryKeys.all, "staff", filters] as const,
+  ipAdmissions: (patientId: string) =>
+    [...surgeryKeys.all, "ip-admissions", patientId] as const,
+};

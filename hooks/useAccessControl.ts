@@ -53,6 +53,14 @@ import {
   canViewIpMedicineBillingSummary,
   canDispenseIpMedicineFromPermissions,
   canRecordIpMedicinePaymentFromPermissions,
+  SURGERY_VIEW,
+  SURGERY_CREATE,
+  SURGERY_EDIT,
+  SURGERY_DELETE,
+  canViewSurgery,
+  canCreateSurgery,
+  canEditSurgery,
+  canDeleteSurgery,
 } from "@/constants/permissions";
 
 const getCurrentUserId = (user?: AuthUser | null): string =>
@@ -301,5 +309,21 @@ export const useAccessControl = () => {
         user?.permissions || [],
         isSuperAdmin,
       ),
+    canViewSurgery: () =>
+      canViewSurgery(user?.permissions || [], isSuperAdmin) ||
+      hasPermission(user, SURGERY_VIEW, token) ||
+      hasPermission(user, "surgery:read", token),
+    canCreateSurgery: () =>
+      canCreateSurgery(user?.permissions || [], isSuperAdmin) ||
+      hasPermission(user, SURGERY_CREATE, token) ||
+      hasPermission(user, "surgery:create", token),
+    canEditSurgery: () =>
+      canEditSurgery(user?.permissions || [], isSuperAdmin) ||
+      hasPermission(user, SURGERY_EDIT, token) ||
+      hasPermission(user, "surgery:update", token),
+    canDeleteSurgery: () =>
+      canDeleteSurgery(user?.permissions || [], isSuperAdmin) ||
+      hasPermission(user, SURGERY_DELETE, token) ||
+      hasPermission(user, "surgery:delete", token),
   };
 };

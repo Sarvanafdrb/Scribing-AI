@@ -11,4 +11,14 @@ export const surgeryKeys = {
     [...surgeryKeys.all, "staff", filters] as const,
   ipAdmissions: (patientId: string) =>
     [...surgeryKeys.all, "ip-admissions", patientId] as const,
+  catalogMedicines: (filters: Record<string, unknown>) =>
+    [...surgeryKeys.all, "catalog-medicines", filters] as const,
+  catalogBatches: (medicineId: string) =>
+    [...surgeryKeys.all, "catalog-batches", medicineId] as const,
+  team: (surgeryId: string) =>
+    [...surgeryKeys.all, "team", surgeryId] as const,
+  consumables: (surgeryId: string) =>
+    [...surgeryKeys.all, "consumables", surgeryId] as const,
+  equipment: (surgeryId: string) =>
+    [...surgeryKeys.all, "equipment", surgeryId] as const,
 };

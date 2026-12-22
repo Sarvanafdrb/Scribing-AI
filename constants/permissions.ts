@@ -57,6 +57,12 @@ export const PERMISSION_MODULES = [
     prefix: "AVAILABILITY",
     legacySlug: "availability",
   },
+  {
+    id: "surgery",
+    label: "Surgery",
+    prefix: "SURGERY",
+    legacySlug: "surgery",
+  },
 ] as const;
 
 export type PermissionActionId = (typeof PERMISSION_ACTIONS)[number]["id"];
@@ -167,6 +173,43 @@ export const IP_PHARMACY_STOCK_VIEW = "IP_PHARMACY_STOCK_VIEW";
 export const IP_PHARMACY_STOCK_RECEIVE = "IP_PHARMACY_STOCK_RECEIVE";
 export const IP_PHARMACY_STOCK_ADJUST = "IP_PHARMACY_STOCK_ADJUST";
 export const IP_PHARMACY_BATCH_MANAGE = "IP_PHARMACY_BATCH_MANAGE";
+
+export const SURGERY_VIEW = "SURGERY_VIEW";
+export const SURGERY_CREATE = "SURGERY_CREATE";
+export const SURGERY_EDIT = "SURGERY_EDIT";
+export const SURGERY_DELETE = "SURGERY_DELETE";
+
+export function canViewSurgery(
+  permissions: string[],
+  isSuperAdmin = false,
+): boolean {
+  if (isSuperAdmin) return true;
+  return hasPermissionCode(permissions, SURGERY_VIEW);
+}
+
+export function canCreateSurgery(
+  permissions: string[],
+  isSuperAdmin = false,
+): boolean {
+  if (isSuperAdmin) return true;
+  return hasPermissionCode(permissions, SURGERY_CREATE);
+}
+
+export function canEditSurgery(
+  permissions: string[],
+  isSuperAdmin = false,
+): boolean {
+  if (isSuperAdmin) return true;
+  return hasPermissionCode(permissions, SURGERY_EDIT);
+}
+
+export function canDeleteSurgery(
+  permissions: string[],
+  isSuperAdmin = false,
+): boolean {
+  if (isSuperAdmin) return true;
+  return hasPermissionCode(permissions, SURGERY_DELETE);
+}
 
 export function canViewIpAdmissionBilling(
   permissions: string[],

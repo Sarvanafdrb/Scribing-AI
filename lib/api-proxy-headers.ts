@@ -8,6 +8,7 @@ export const PROXY_CLIENT_IP_HEADERS = [
   "x-forwarded-for",
   "x-real-ip",
   "x-vercel-forwarded-for",
+  "x-client-ip",
 ] as const;
 
 const firstHop = (value: string) => value.split(",")[0]?.trim() || "";
@@ -43,5 +44,6 @@ export const applyClientIpForwardingHeaders = (
 
   if (clientIp) {
     headers.set("x-real-ip", clientIp);
+    headers.set("x-client-ip", clientIp);
   }
 };

@@ -30,6 +30,8 @@ interface PatientComboboxProps {
   returnTo?: string;
   disabled?: boolean;
   className?: string;
+  /** When false, hide the "Add New Patient" shortcut. */
+  allowCreate?: boolean;
 }
 
 export function PatientCombobox({
@@ -39,6 +41,7 @@ export function PatientCombobox({
   disabled = false,
   returnTo,
   className,
+  allowCreate = true,
 }: PatientComboboxProps) {
   const createPatientHref = returnTo
     ? `/patients/create?returnTo=${encodeURIComponent(returnTo)}&organizationId=${encodeURIComponent(organizationId)}`
@@ -136,7 +139,7 @@ export function PatientCombobox({
               Try a different name, patient ID, or phone number.
             </p>
           )}
-          {canCreatePatient() ? (
+          {allowCreate && canCreatePatient() ? (
             <Button
               asChild
               variant="link"

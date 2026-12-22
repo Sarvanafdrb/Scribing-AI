@@ -2,7 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { surgeryService } from "@/services/surgery.service";
 import { surgeryKeys } from "@/services/surgery.queries";
-import type { CreateSurgeryData, SurgeryStatus } from "@/types/surgery.types";
+import type {
+  CreateSurgeryData,
+  SurgeryStatus,
+  UpdateSurgeryData,
+} from "@/types/surgery.types";
 
 const getErrorMessage = (error: unknown, fallback: string) => {
   const axiosError = error as {
@@ -30,6 +34,18 @@ export const useSurgeryMutations = () => {
     },
   });
 
+  const updateSurgery = useMutation({
+    mutationFn: (input: { id: string; data: UpdateSurgeryData }) =>
+      surgeryService.update(input.id, input.data),
+    onSuccess: () => {
+      toast.success("Surgery updated");
+      invalidate();
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error, "Unable to update surgery"));
+    },
+  });
+
   const changeStatus = useMutation({
     mutationFn: (input: {
       id: string;
@@ -49,5 +65,5 @@ export const useSurgeryMutations = () => {
     },
   });
 
-  return { createSurgery, changeStatus };
+  return { createSurgery, updateSurgery, changeStatus };
 };

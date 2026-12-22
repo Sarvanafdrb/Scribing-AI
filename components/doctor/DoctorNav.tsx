@@ -49,8 +49,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/doctor/surgery",
     label: "Surgery",
     icon: Scissors,
-    match: (path: string) => path === "/doctor/surgery",
-    disabled: true,
+    match: (path: string) => path.startsWith("/doctor/surgery"),
   },
 ] as const;
 
@@ -66,11 +65,13 @@ export function DoctorNav({
   inline = false,
 }: DoctorNavProps) {
   const pathname = usePathname();
-  const { canViewPatients } = useAccessControl();
+  const { canViewPatients, canViewSurgery } = useAccessControl();
 
-  const navItems = NAV_ITEMS.filter(
-    (item) => item.href !== "/doctor/patients" || canViewPatients(),
-  );
+  const navItems = NAV_ITEMS.filter((item) => {
+    if (item.href === "/doctor/patients") return canViewPatients();
+    if (item.href === "/doctor/surgery") return canViewSurgery();
+    return true;
+  });
 
   return (
     <nav

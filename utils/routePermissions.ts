@@ -219,6 +219,11 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     permission: ["IP_MEDICINE_VIEW", "ip_medicine:read"],
     message: "You do not have permission to access IP pharmacy.",
   },
+  {
+    pattern: /^\/doctor\/surgery(\/|$)/,
+    permission: ["SURGERY_VIEW", "surgery:read"],
+    message: "You do not have permission to view surgeries.",
+  },
 ];
 
 const PUBLIC_ADMIN_PATHS = new Set(["/access-not-assigned"]);

@@ -21,6 +21,7 @@ const HIDDEN_MATRIX_MODULES = new Set([
   "ip_medicine",
   "ip_nursing",
   "ip_mar",
+  "sos",
 ]);
 
 const IP_PAGE_ROWS: PermissionMatrixDisplayRow[] = [

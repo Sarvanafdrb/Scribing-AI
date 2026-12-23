@@ -128,12 +128,12 @@ const menuItems = [
     icon: CalendarClock,
     permission: "AVAILABILITY_EDIT",
   },
-  {
-    path: "/sos-emergency",
-    label: "SOS Emergency",
-    icon: TriangleAlert,
-    permission: "SOS_VIEW",
-  },
+  // {
+  //   path: "/sos-emergency",
+  //   label: "SOS Emergency",
+  //   icon: TriangleAlert,
+  //   permission: "SOS_VIEW",
+  // },
   {
     path: "/ip-billing",
     label: "IP Billing",
@@ -219,7 +219,15 @@ export default function AdminLayout({
     if (pathname === "/dashboard" && home !== "/dashboard") {
       router.replace(home);
     }
-  }, [isAuthenticated, _hasHydrated, isValidating, pathname, router, user, token]);
+  }, [
+    isAuthenticated,
+    _hasHydrated,
+    isValidating,
+    pathname,
+    router,
+    user,
+    token,
+  ]);
 
   const handleLogout = () => {
     logout();
@@ -262,8 +270,7 @@ export default function AdminLayout({
   );
   const activeMenuPath = filteredMenuItems
     .filter(
-      (item) =>
-        pathname === item.path || pathname.startsWith(`${item.path}/`),
+      (item) => pathname === item.path || pathname.startsWith(`${item.path}/`),
     )
     .sort((a, b) => b.path.length - a.path.length)[0]?.path;
 

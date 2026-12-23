@@ -153,11 +153,11 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     permission: "APPOINTMENT_CREATE",
     message: "You do not have permission to schedule appointments.",
   },
-  {
-    pattern: /^\/sos-emergency\/?$/,
-    permission: "SOS_VIEW",
-    message: "You do not have permission to view SOS emergencies.",
-  },
+  // {
+  //   pattern: /^\/sos-emergency\/?$/,
+  //   permission: "SOS_VIEW",
+  //   message: "You do not have permission to view SOS emergencies.",
+  // },
   {
     pattern: /^\/appointments(\/|$)/,
     permission: "APPOINTMENT_VIEW",
@@ -195,7 +195,12 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   },
   {
     pattern: /^\/ip-census(\/|$)/,
-    permission: ["IP_ADMISSION_VIEW", "IP_NURSING_VIEW", "ip_admission:read", "ip_nursing:read"],
+    permission: [
+      "IP_ADMISSION_VIEW",
+      "IP_NURSING_VIEW",
+      "ip_admission:read",
+      "ip_nursing:read",
+    ],
     message: "You do not have permission to view the IP census.",
   },
   {
@@ -207,7 +212,8 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
       "IP_NURSING_VIEW",
       "ip_nursing:read",
     ],
-    message: "You do not have permission to access the medication administration record.",
+    message:
+      "You do not have permission to access the medication administration record.",
   },
   {
     pattern: /^\/ip-nursing(\/|$)/,
@@ -256,7 +262,7 @@ export function resolveRouteAccess(
 
   const required = Array.isArray(rule.permission)
     ? rule.permission
-  : [rule.permission];
+    : [rule.permission];
   if (required.some((code) => hasPermission(user, code, token))) {
     return { allowed: true };
   }

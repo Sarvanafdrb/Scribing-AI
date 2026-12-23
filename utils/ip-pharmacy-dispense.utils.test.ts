@@ -221,7 +221,7 @@ describe("ip-pharmacy-dispense query invalidation", () => {
     );
     for (const slice of IP_PHARMACY_POST_DISPENSE_QUERY_SLICES) {
       assert.deepEqual(
-        ipMedicineBillingKeys[slice as keyof typeof ipMedicineBillingKeys](ENC),
+        ipMedicineBillingKeys[slice](ENC),
         ["ip-medicine-billing", ENC, slice],
       );
     }

@@ -39,6 +39,7 @@ import {
 } from "@/types/patient.types";
 import {
   PATIENT_REPORT_ACCEPT,
+  PATIENT_REPORT_ALLOWED_TYPES_HINT,
   PATIENT_REPORT_MAX_FILES,
   formatPatientReportFileSize,
   formatPatientReportFileType,
@@ -154,19 +155,25 @@ interface PatientFormProps {
 type ReportDraft = {
   id: string;
   category: PatientMedicalReportCategory | "";
-  file: File | null;
+  files: File[];
   description: string;
 };
 
 const createEmptyReportDraft = (): ReportDraft => ({
   id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   category: "",
-  file: null,
+  files: [],
   description: "",
 });
 
 const isReportDraftEmpty = (draft: ReportDraft) =>
-  !draft.category && !draft.file && !draft.description.trim();
+  !draft.category && draft.files.length === 0 && !draft.description.trim();
+
+const getReportFileKey = (file: File) =>
+  `${file.name}:${file.size}:${file.lastModified}`;
+
+const countSelectedReportFiles = (drafts: ReportDraft[]) =>
+  drafts.reduce((total, draft) => total + draft.files.length, 0);
 
 const getOrgId = (patient?: Patient) => {
   if (!patient?.organizationId) return "";
@@ -264,16 +271,52 @@ export function PatientForm({
     setReportError(null);
   };
 
-  const handleReportFileChange = (id: string, fileList: FileList | null) => {
-    const file = fileList?.[0];
-    if (!file) return;
-    const validationError = validatePatientReportFile(file);
-    if (validationError) {
-      setReportError(validationError);
-      toast.error(validationError);
-      return;
+  const handleReportFilesChange = (id: string, fileList: FileList | null) => {
+    const incoming = Array.from(fileList || []);
+    if (incoming.length === 0) return;
+
+    const currentDraft = reportDrafts.find((draft) => draft.id === id);
+    if (!currentDraft) return;
+
+    const existingKeys = new Set(currentDraft.files.map(getReportFileKey));
+    const nextFiles = [...currentDraft.files];
+    const otherFileCount = countSelectedReportFiles(
+      reportDrafts.filter((draft) => draft.id !== id),
+    );
+
+    for (const file of incoming) {
+      const validationError = validatePatientReportFile(file);
+      if (validationError) {
+        setReportError(validationError);
+        toast.error(validationError);
+        return;
+      }
+
+      const key = getReportFileKey(file);
+      if (existingKeys.has(key)) continue;
+
+      if (otherFileCount + nextFiles.length >= PATIENT_REPORT_MAX_FILES) {
+        const error = `You can upload at most ${PATIENT_REPORT_MAX_FILES} reports.`;
+        setReportError(error);
+        toast.error(error);
+        return;
+      }
+
+      existingKeys.add(key);
+      nextFiles.push(file);
     }
-    updateReportDraft(id, { file });
+
+    updateReportDraft(id, { files: nextFiles });
+  };
+
+  const removeReportFile = (id: string, fileKey: string) => {
+    const currentDraft = reportDrafts.find((draft) => draft.id === id);
+    if (!currentDraft) return;
+    updateReportDraft(id, {
+      files: currentDraft.files.filter(
+        (file) => getReportFileKey(file) !== fileKey,
+      ),
+    });
   };
 
   const removeReportDraft = (id: string) => {
@@ -313,7 +356,8 @@ export function PatientForm({
     );
     if (filledDrafts.length === 0) return { reports: [] };
 
-    if (filledDrafts.length > PATIENT_REPORT_MAX_FILES) {
+    const selectedFileCount = countSelectedReportFiles(filledDrafts);
+    if (selectedFileCount > PATIENT_REPORT_MAX_FILES) {
       const error = `You can upload at most ${PATIENT_REPORT_MAX_FILES} reports.`;
       setReportError(error);
       return { error };
@@ -326,21 +370,23 @@ export function PatientForm({
         setReportError(error);
         return { error };
       }
-      if (!draft.file) {
-        const error = "Upload a file for each report entry.";
+      if (draft.files.length === 0) {
+        const error = "Upload at least one file for each report entry.";
         setReportError(error);
         return { error };
       }
-      const validationError = validatePatientReportFile(draft.file);
-      if (validationError) {
-        setReportError(validationError);
-        return { error: validationError };
+      for (const file of draft.files) {
+        const validationError = validatePatientReportFile(file);
+        if (validationError) {
+          setReportError(validationError);
+          return { error: validationError };
+        }
+        reports.push({
+          category: draft.category,
+          file,
+          description: draft.description.trim() || undefined,
+        });
       }
-      reports.push({
-        category: draft.category,
-        file: draft.file,
-        description: draft.description.trim() || undefined,
-      });
     }
 
     setReportError(null);
@@ -656,7 +702,7 @@ export function PatientForm({
           <section className="space-y-4">
             <SectionHeading
               title="Previous Medical Reports / Documents"
-              description="Upload the patient's previous medical reports and documents for historical reference."
+              description="Upload previous reports, images, and DICOM files. You can select multiple files in one go."
             />
 
             {reportDrafts.map((draft, index) => (
@@ -706,47 +752,56 @@ export function PatientForm({
                     }}
                     type="file"
                     accept={PATIENT_REPORT_ACCEPT}
+                    multiple
                     className="sr-only"
                     onChange={(event) => {
-                      handleReportFileChange(draft.id, event.target.files);
+                      handleReportFilesChange(draft.id, event.target.files);
                       event.target.value = "";
                     }}
                   />
-                  {draft.file ? (
-                    <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
-                          {draft.file.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatPatientReportFileType(draft.file.name)} ·{" "}
-                          {formatPatientReportFileSize(draft.file.size)}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="rounded-full"
-                          onClick={() =>
-                            fileInputRefs.current[draft.id]?.click()
-                          }
-                        >
-                          Replace
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="rounded-full"
-                          onClick={() =>
-                            updateReportDraft(draft.id, { file: null })
-                          }
-                        >
-                          Remove file
-                        </Button>
-                      </div>
+                  {draft.files.length > 0 ? (
+                    <div className="space-y-2">
+                      {draft.files.map((file) => {
+                        const fileKey = getReportFileKey(file);
+                        return (
+                          <div
+                            key={fileKey}
+                            className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium">
+                                {file.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {formatPatientReportFileType(file.name)} ·{" "}
+                                {formatPatientReportFileSize(file.size)}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="rounded-full"
+                              onClick={() =>
+                                removeReportFile(draft.id, fileKey)
+                              }
+                            >
+                              Remove file
+                            </Button>
+                          </div>
+                        );
+                      })}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="rounded-full"
+                        onClick={() =>
+                          fileInputRefs.current[draft.id]?.click()
+                        }
+                      >
+                        Add more files
+                      </Button>
                     </div>
                   ) : (
                     <button
@@ -756,10 +811,10 @@ export function PatientForm({
                     >
                       <Upload className="h-5 w-5 text-muted-foreground" />
                       <span className="text-sm font-medium">
-                        Choose a file to upload
+                        Choose files to upload
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        PDF, DOC, DOCX, TXT, PNG, JPG, JPEG up to 10MB
+                        {PATIENT_REPORT_ALLOWED_TYPES_HINT}
                       </span>
                     </button>
                   )}
@@ -791,7 +846,9 @@ export function PatientForm({
               type="button"
               variant="outline"
               className="w-full rounded-full"
-              disabled={reportDrafts.length >= PATIENT_REPORT_MAX_FILES}
+              disabled={
+                countSelectedReportFiles(reportDrafts) >= PATIENT_REPORT_MAX_FILES
+              }
               onClick={() =>
                 setReportDrafts((current) => [
                   ...current,

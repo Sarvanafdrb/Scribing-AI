@@ -18,6 +18,7 @@ export const PATIENT_MEDICAL_REPORT_CATEGORIES = [
   { value: "ct-scan", label: "CT Scan" },
   { value: "mri", label: "MRI" },
   { value: "ultrasound", label: "Ultrasound" },
+  { value: "angio", label: "Angio" },
   { value: "ecg", label: "ECG" },
   { value: "blood-test", label: "Blood Test" },
   { value: "laboratory-report", label: "Laboratory Report" },

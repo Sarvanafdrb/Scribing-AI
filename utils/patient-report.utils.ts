@@ -4,10 +4,14 @@ import {
 } from "@/types/patient.types";
 
 export const PATIENT_REPORT_MAX_BYTES = 10 * 1024 * 1024;
+export const PATIENT_REPORT_DICOM_MAX_BYTES = 50 * 1024 * 1024;
 export const PATIENT_REPORT_MAX_FILES = 25;
 
 export const PATIENT_REPORT_ACCEPT =
-  ".pdf,.doc,.docx,.txt,.rtf,.odt,.png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/png,image/jpeg,image/gif,image/webp,image/bmp,image/tiff";
+  ".pdf,.doc,.docx,.txt,.rtf,.odt,.png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.dcm,.dicom,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/png,image/jpeg,image/gif,image/webp,image/bmp,image/tiff,application/dicom,image/dicom";
+
+export const PATIENT_REPORT_ALLOWED_TYPES_HINT =
+  "PDF, documents, images, and DICOM (.dcm). Select multiple files at once. Documents/images up to 10MB, DICOM up to 50MB.";
 
 const ALLOWED_EXTENSIONS = new Set([
   ".pdf",
@@ -24,7 +28,11 @@ const ALLOWED_EXTENSIONS = new Set([
   ".bmp",
   ".tif",
   ".tiff",
+  ".dcm",
+  ".dicom",
 ]);
+
+const DICOM_EXTENSIONS = new Set([".dcm", ".dicom"]);
 
 export const getPatientReportCategoryLabel = (
   category?: string,
@@ -51,13 +59,30 @@ export const formatPatientReportFileSize = (bytes?: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+export const isDicomPatientReport = (fileName: string, mimeType?: string) => {
+  const extension = getFileExtension(fileName);
+  return (
+    DICOM_EXTENSIONS.has(extension) ||
+    mimeType === "application/dicom" ||
+    mimeType === "application/x-dicom" ||
+    mimeType === "image/dicom"
+  );
+};
+
+export const getPatientReportMaxBytes = (fileName: string) =>
+  isDicomPatientReport(fileName)
+    ? PATIENT_REPORT_DICOM_MAX_BYTES
+    : PATIENT_REPORT_MAX_BYTES;
+
 export const validatePatientReportFile = (file: File): string | null => {
   const extension = getFileExtension(file.name);
   if (!ALLOWED_EXTENSIONS.has(extension)) {
-    return "Unsupported file type. Allowed: PDF, DOC, DOCX, TXT, PNG, JPG, JPEG, and other common document/image formats.";
+    return "Unsupported file type. Allowed: PDF, DOC, DOCX, TXT, PNG, JPG, JPEG, DICOM (.dcm), and other common document/image formats.";
   }
-  if (file.size > PATIENT_REPORT_MAX_BYTES) {
-    return "Each report must be 10MB or smaller.";
+  const maxBytes = getPatientReportMaxBytes(file.name);
+  if (file.size > maxBytes) {
+    const limitMb = Math.round(maxBytes / (1024 * 1024));
+    return `Each ${isDicomPatientReport(file.name) ? "DICOM file" : "report"} must be ${limitMb}MB or smaller.`;
   }
   if (file.size <= 0) {
     return "The selected file is empty.";
@@ -87,6 +112,7 @@ export const isPdfPatientReport = (fileName: string, mimeType?: string) => {
 };
 
 export const isImagePatientReport = (fileName: string, mimeType?: string) => {
+  if (isDicomPatientReport(fileName, mimeType)) return false;
   const extension = getFileExtension(fileName);
   return (
     IMAGE_EXTENSIONS.has(extension) || Boolean(mimeType?.startsWith("image/"))
@@ -94,8 +120,9 @@ export const isImagePatientReport = (fileName: string, mimeType?: string) => {
 };
 
 export const canPreviewPatientReport = (fileName: string, mimeType?: string) =>
-  isPdfPatientReport(fileName, mimeType) ||
-  isImagePatientReport(fileName, mimeType);
+  !isDicomPatientReport(fileName, mimeType) &&
+  (isPdfPatientReport(fileName, mimeType) ||
+    isImagePatientReport(fileName, mimeType));
 
 export const filterPatientReportsByCategory = <
   T extends { category?: string },

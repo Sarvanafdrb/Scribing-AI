@@ -5,8 +5,10 @@ import {
   canPreviewPatientReport,
   filterPatientReportsByCategory,
   getPatientReportCategoryLabel,
+  isDicomPatientReport,
   isImagePatientReport,
   isPdfPatientReport,
+  validatePatientReportFile,
 } from "./patient-report.utils";
 
 describe("patient report doctor workspace helpers", () => {
@@ -18,6 +20,7 @@ describe("patient report doctor workspace helpers", () => {
         "CT Scan",
         "MRI",
         "Ultrasound",
+        "Angio",
         "ECG",
         "Blood Test",
         "Laboratory Report",
@@ -37,6 +40,25 @@ describe("patient report doctor workspace helpers", () => {
     assert.equal(canPreviewPatientReport("mri.jpeg"), true);
     assert.equal(canPreviewPatientReport("notes.txt", "text/plain"), false);
     assert.equal(canPreviewPatientReport("summary.docx"), false);
+    assert.equal(isDicomPatientReport("angio.dcm"), true);
+    assert.equal(canPreviewPatientReport("angio.dcm", "application/dicom"), false);
+  });
+
+  it("accepts DICOM and common image files for historical uploads", () => {
+    assert.equal(
+      validatePatientReportFile({ name: "angio.dcm", size: 2048 } as File),
+      null,
+    );
+    assert.equal(
+      validatePatientReportFile({ name: "wrist.jpg", size: 2048 } as File),
+      null,
+    );
+    assert.match(
+      String(
+        validatePatientReportFile({ name: "malware.exe", size: 2048 } as File),
+      ),
+      /Unsupported file type/,
+    );
   });
 
   it("filters reports by the selected patient category", () => {

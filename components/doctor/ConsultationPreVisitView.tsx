@@ -24,6 +24,7 @@ import {
 } from "@/utils/patient.utils";
 import { getDoctorWorkspaceHref } from "@/lib/doctor-consultation-navigation";
 import { SessionVitalsSection } from "@/components/doctor/SessionVitalsSection";
+import { PreviousMedicalReportsSection } from "@/components/doctor/PreviousMedicalReportsSection";
 import type { Patient } from "@/types/patient.types";
 import type { PreviousHistoryItem } from "@/types/session.types";
 import {
@@ -501,6 +502,10 @@ export function ConsultationPreVisitView({
           />
         </div>
       </div>
+
+      {resolvedPatientId ? (
+        <PreviousMedicalReportsSection patientId={resolvedPatientId} />
+      ) : null}
     </div>
   );
 }

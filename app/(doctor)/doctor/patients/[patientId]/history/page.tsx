@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/table";
 import { SessionStatusBadge } from "@/app/(admin)/sessions/components/SessionStatusBadge";
 import { DoctorShell } from "@/components/doctor/DoctorShell";
+import { PreviousMedicalReportsSection } from "@/components/doctor/PreviousMedicalReportsSection";
 import { usePatient } from "@/hooks/patients/usePatients";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { sessionService } from "@/services/session.service";
@@ -163,6 +164,8 @@ export default function PatientPreviousHistoryPage() {
             Status: Completed
           </Badge>
         </div>
+
+        {id ? <PreviousMedicalReportsSection patientId={id} /> : null}
 
         <section className="glass rounded-2xl border border-border/60 p-4 sm:p-5">
           <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-4">

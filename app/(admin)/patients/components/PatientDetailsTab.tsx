@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { Download, Eye } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { patientService } from "@/services/patient.service";
+import {
+  formatPatientReportFileSize,
+  formatPatientReportFileType,
+  getPatientReportCategoryLabel,
+} from "@/utils/patient-report.utils";
 import { OrganizationInlineField } from "@/app/(admin)/organizations/components/OrganizationInlineField";
 import { LinkCell } from "@/components/shared/LinkCell";
 import { Badge } from "@/components/ui/badge";
@@ -98,6 +106,39 @@ export function PatientDetailsTab({
   const age = getPatientAge(patient);
   const isActive = patient.isActive !== false;
   const statusValue = isActive ? "active" : "inactive";
+
+  const previousMedicalReports = patient.previousMedicalReports || [];
+
+  const openMedicalReport = async (
+    reportId: string,
+    fileName: string,
+    download: boolean,
+  ) => {
+    try {
+      const blob = await patientService.downloadMedicalReport(
+        patientId,
+        reportId,
+        { download },
+      );
+      const url = URL.createObjectURL(blob);
+      if (download) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      toast.error(
+        err?.response?.data?.message || "Failed to open medical report",
+      );
+    }
+  };
 
   const saveField = async (fieldKey: string, payload: UpdatePatientData) => {
     if (!canEdit) {
@@ -370,6 +411,78 @@ export function PatientDetailsTab({
             />
           </div>
         </div>
+      </Section>
+
+      <Section title="Previous Medical Reports / Documents">
+        {previousMedicalReports.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No previous medical reports uploaded.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {previousMedicalReports.map((report) => {
+              const reportId = String(report.id || "");
+              return (
+                <div
+                  key={reportId || `${report.fileName}-${report.uploadedAt}`}
+                  className="flex flex-col gap-3 rounded-xl border border-border/60 p-3 sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-medium">
+                      {getPatientReportCategoryLabel(report.category)}
+                    </p>
+                    <p className="truncate text-sm text-foreground">
+                      {report.fileName}
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {formatPatientReportFileType(
+                          report.fileName,
+                          report.mimeType,
+                        )}
+                        {report.fileSize
+                          ? ` · ${formatPatientReportFileSize(report.fileSize)}`
+                          : ""}
+                      </span>
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {report.description?.trim() || "No description"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Uploaded {formatDateTime(report.uploadedAt)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full"
+                      disabled={!reportId}
+                      onClick={() =>
+                        void openMedicalReport(reportId, report.fileName, false)
+                      }
+                    >
+                      <Eye className="mr-1.5 h-3.5 w-3.5" />
+                      View
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full"
+                      disabled={!reportId}
+                      onClick={() =>
+                        void openMedicalReport(reportId, report.fileName, true)
+                      }
+                    >
+                      <Download className="mr-1.5 h-3.5 w-3.5" />
+                      Download
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </Section>
 
       <Section title="Organization & Record">

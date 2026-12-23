@@ -13,9 +13,12 @@ import { PrescriptionReviewView } from "@/components/doctor/PrescriptionReviewVi
 import { PrescriptionPreviewView } from "@/components/doctor/PrescriptionPreviewView";
 import { DoctorWorkspaceModals } from "@/components/doctor/DoctorWorkspaceModals";
 import { DispositionPanel } from "@/components/doctor/DispositionPanel";
+import { PreviousMedicalReportsSection } from "@/components/doctor/PreviousMedicalReportsSection";
 import { useEncounterUiStore } from "@/store/encounter-ui.store";
 import { useActiveRecordingStore } from "@/store/active-recording.store";
 import { setLastDoctorWorkspaceSessionId } from "@/utils/doctorWorkspaceNavigation";
+import { getPatientId } from "@/utils/patient.utils";
+import type { Patient } from "@/types/patient.types";
 
 interface DoctorWorkspaceProps {
   sessionId: string;
@@ -51,6 +54,9 @@ export function DoctorWorkspace({ sessionId }: DoctorWorkspaceProps) {
     prescriptionReviewRequested && !showPrescriptionPreview;
   const showClinicalNote =
     clinicalReviewRequested && !showPrescriptionReview && !showPrescriptionPreview;
+  const workspacePatientId = session
+    ? getPatientId(session.patientId as Patient | string)
+    : "";
 
   if (isLoading && !session) {
     return (
@@ -94,6 +100,12 @@ export function DoctorWorkspace({ sessionId }: DoctorWorkspaceProps) {
                     sessionId={sessionId}
                     onRecordingStateChange={handleRecordingStateChange}
                   />
+                  {workspacePatientId ? (
+                    <PreviousMedicalReportsSection
+                      patientId={workspacePatientId}
+                      variant="compact"
+                    />
+                  ) : null}
                   <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
                     <DoctorLiveTranscript
                       key={`transcript-${sessionId}`}

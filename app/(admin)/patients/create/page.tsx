@@ -118,7 +118,7 @@ export default function CreatePatientPage() {
 
     >
 
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-3xl">
 
         <div className="mb-6">
 

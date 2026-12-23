@@ -13,12 +13,23 @@ export const usePatientMutations = () => {
   const queryClient = useQueryClient();
 
   const createPatient = useMutation({
-    mutationFn: (
+    mutationFn: async (
       input: CreatePatientData | { data: CreatePatientData; silent?: boolean },
-    ) =>
-      patientService.create(
-        "data" in input && input.data ? input.data : (input as CreatePatientData),
-      ),
+    ) => {
+      const data =
+        "data" in input && input.data ? input.data : (input as CreatePatientData);
+      const reports = data.previousMedicalReports || [];
+      const patient = await patientService.create(data);
+      const patientId = String(patient.id || patient._id || "");
+
+      if (patientId && reports.length > 0) {
+        for (const report of reports) {
+          await patientService.uploadMedicalReport(patientId, report);
+        }
+      }
+
+      return patient;
+    },
     onSuccess: (
       _patient,
       variables:

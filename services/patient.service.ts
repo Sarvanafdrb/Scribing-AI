@@ -2,6 +2,7 @@ import { api } from "@/services/api";
 import {
   CreatePatientData,
   Patient,
+  PatientMedicalReportUpload,
   UpdatePatientData,
 } from "@/types/patient.types";
 import type { PreviousHistoryItem } from "@/types/session.types";
@@ -45,8 +46,41 @@ export const patientService = {
   },
 
   create: async (data: CreatePatientData): Promise<Patient> => {
-    const response = await api.post("/patients", data);
+    const { previousMedicalReports: _previousMedicalReports, ...payload } = data;
+    const response = await api.post("/patients", payload);
     return response.data.data;
+  },
+
+  uploadMedicalReport: async (
+    patientId: string,
+    report: PatientMedicalReportUpload,
+  ): Promise<Patient> => {
+    const formData = new FormData();
+    formData.append("file", report.file);
+    formData.append("category", report.category);
+    if (report.description?.trim()) {
+      formData.append("description", report.description.trim());
+    }
+    const response = await api.post(
+      `/patients/${encodeURIComponent(patientId)}/medical-reports`,
+      formData,
+    );
+    return response.data.data;
+  },
+
+  downloadMedicalReport: async (
+    patientId: string,
+    reportId: string,
+    options?: { download?: boolean },
+  ): Promise<Blob> => {
+    const response = await api.get(
+      `/patients/${encodeURIComponent(patientId)}/medical-reports/${encodeURIComponent(reportId)}/file`,
+      {
+        params: options?.download ? { download: "1" } : undefined,
+        responseType: "blob",
+      },
+    );
+    return response.data as Blob;
   },
 
   update: async (id: string, data: UpdatePatientData): Promise<Patient> => {

@@ -1,4 +1,5 @@
 const CLIENT_IP_HEADERS = [
+  // Vercel overwrites this on inbound traffic; prefer it over caller-supplied values.
   "x-vercel-forwarded-for",
   "x-real-ip",
   "x-forwarded-for",

@@ -37,4 +37,14 @@ describe("api proxy client IP forwarding", () => {
     assert.equal(outgoing.get("x-real-ip"), null);
     assert.equal(outgoing.get("x-client-ip"), null);
   });
+
+  it("ignores a browser-supplied X-Client-IP when Vercel provides the client address", () => {
+    const headers = new Headers({
+      "x-client-ip": "198.51.100.99",
+      "x-vercel-forwarded-for": "203.0.113.25",
+      "x-forwarded-for": "203.0.113.25, 10.0.0.1",
+    });
+
+    assert.equal(resolveClientIpFromHeaders(headers), "203.0.113.25");
+  });
 });

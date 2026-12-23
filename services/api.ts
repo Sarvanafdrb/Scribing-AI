@@ -3,40 +3,20 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/store/auth.store";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import { tokenService } from "@/services/token.service";
+import {
+  isPublicAuthRequest as isPublicAuthRequestForBase,
+  shouldRetryUnauthorizedRequest,
+} from "@/lib/auth-request.utils";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "/api/backend";
-
-const PUBLIC_AUTH_PATHS = [
-  "/auth/login",
-  "/auth/register",
-  "/auth/register-org",
-  "/auth/refresh-token",
-  "/auth/forgot-password",
-  "/auth/reset-password",
-];
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
 };
 
-const getRequestPath = (url?: string) => {
-  if (!url) return "";
-  return url.replace(API_BASE_URL, "").split("?")[0];
-};
-
-const isPublicInvitationAcceptRequest = (path: string) =>
-  path === "/invitations/accept" || path.startsWith("/invitations/accept/");
-
-const isPublicAuthRequest = (url?: string) => {
-  const path = getRequestPath(url);
-  if (isPublicInvitationAcceptRequest(path)) {
-    return true;
-  }
-  return PUBLIC_AUTH_PATHS.some(
-    (authPath) => path === authPath || path.endsWith(authPath),
-  );
-};
+const isPublicAuthRequest = (url?: string) =>
+  isPublicAuthRequestForBase(url, API_BASE_URL);
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -104,7 +84,13 @@ api.interceptors.response.use(
       originalRequest &&
       !originalRequest._retry
     ) {
-      if (isPublicAuthRequest(originalRequest.url)) {
+      if (
+        !shouldRetryUnauthorizedRequest(
+          originalRequest.url,
+          API_BASE_URL,
+          Boolean(originalRequest._retry),
+        )
+      ) {
         return Promise.reject(error);
       }
 

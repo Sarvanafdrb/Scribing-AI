@@ -137,6 +137,19 @@ async function proxyRequest(request: NextRequest, path: string[]) {
     const response = await fetch(url.toString(), init);
     const body = await response.arrayBuffer();
 
+    if (response.status === 429) {
+      console.warn(
+        JSON.stringify({
+          event: "auth_rate_limited",
+          origin: "vercel-proxy",
+          timestamp: new Date().toISOString(),
+          method: request.method,
+          route: `/${path.join("/")}`,
+          requestId: request.headers.get("x-request-id") || null,
+        }),
+      );
+    }
+
     return new NextResponse(body, {
       status: response.status,
       statusText: response.statusText,

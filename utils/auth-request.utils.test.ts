@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  getRateLimitRetrySeconds,
   isPublicAuthRequest,
+  shouldRetryRateLimitedRequest,
   shouldRetryUnauthorizedRequest,
 } from "../lib/auth-request.utils";
 
@@ -36,5 +38,18 @@ describe("auth request retry rules", () => {
       shouldRetryUnauthorizedRequest("/auth/me", API_BASE_URL, true),
       false,
     );
+  });
+
+  it("does not retry 429 responses", () => {
+    assert.equal(shouldRetryRateLimitedRequest(), false);
+  });
+
+  it("reads retry delay from rate-limit headers", () => {
+    assert.equal(
+      getRateLimitRetrySeconds({ "ratelimit-reset": "90" }),
+      90,
+    );
+    assert.equal(getRateLimitRetrySeconds({ "retry-after": "12" }), 12);
+    assert.equal(getRateLimitRetrySeconds({}), 0);
   });
 });

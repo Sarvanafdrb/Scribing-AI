@@ -36,3 +36,27 @@ export const shouldRetryUnauthorizedRequest = (
   if (alreadyRetried) return false;
   return !isPublicAuthRequest(url, apiBaseUrl);
 };
+
+export const shouldRetryRateLimitedRequest = () => false;
+
+const readHeader = (
+  headers: Record<string, unknown> | undefined,
+  name: string,
+) => {
+  if (!headers) return "";
+  const direct = headers[name] ?? headers[name.toLowerCase()];
+  if (typeof direct === "number") return String(direct);
+  if (typeof direct === "string") return direct;
+  return "";
+};
+
+export const getRateLimitRetrySeconds = (
+  headers: Record<string, unknown> | undefined,
+) => {
+  const reset = Number(
+    readHeader(headers, "ratelimit-reset") ||
+      readHeader(headers, "retry-after"),
+  );
+  if (!Number.isFinite(reset) || reset <= 0) return 0;
+  return Math.ceil(reset);
+};

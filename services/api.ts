@@ -5,6 +5,7 @@ import { useWorkspaceStore } from "@/store/workspace.store";
 import { tokenService } from "@/services/token.service";
 import {
   isPublicAuthRequest as isPublicAuthRequestForBase,
+  shouldRetryRateLimitedRequest,
   shouldRetryUnauthorizedRequest,
 } from "@/lib/auth-request.utils";
 
@@ -78,6 +79,12 @@ api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as RetriableRequestConfig | undefined;
+
+    if (error.response?.status === 429) {
+      if (!shouldRetryRateLimitedRequest()) {
+        return Promise.reject(error);
+      }
+    }
 
     if (
       error.response?.status === 401 &&

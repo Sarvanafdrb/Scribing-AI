@@ -76,6 +76,11 @@ const buildForwardHeaders = (request: NextRequest) => {
 
   applyClientIpForwardingHeaders(headers, request.headers);
 
+  const proxySecret = process.env.API_PROXY_SECRET?.trim();
+  if (proxySecret) {
+    headers.set("x-scribing-proxy-secret", proxySecret);
+  }
+
   return headers;
 };
 

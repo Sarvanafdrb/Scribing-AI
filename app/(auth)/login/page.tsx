@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -23,6 +23,7 @@ import { isAxiosError } from "axios";
 import { useMounted } from "@/hooks/useMounted";
 import { cn } from "@/lib/utils";
 import { strictEmailSchema } from "@/lib/validation";
+import { getRateLimitRetrySeconds } from "@/lib/auth-request.utils";
 
 const loginSchema = z.object({
   email: strictEmailSchema,
@@ -45,6 +46,16 @@ const getLoginErrorMessage = (error: unknown): string => {
     const message = (error.response.data as { message?: string })?.message;
 
     if (status === 429) {
+      const retrySeconds = getRateLimitRetrySeconds(
+        error.response.headers as Record<string, unknown>,
+      );
+      if (retrySeconds > 0) {
+        const minutes = Math.max(Math.ceil(retrySeconds / 60), 1);
+        return (
+          message ||
+          `Too many login attempts. Please wait about ${minutes} minute${minutes === 1 ? "" : "s"} and try again.`
+        );
+      }
       return (
         message ||
         "Too many login attempts. Please wait a few minutes and try again."
@@ -76,8 +87,17 @@ export default function LoginPage() {
   const { selectWorkspace } = useWorkspaceSelection();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const submittingRef = useRef(false);
   const mounted = useMounted();
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((current) => Math.max(current - 1, 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
 
   const {
     register,
@@ -93,7 +113,7 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
-    if (submittingRef.current) return;
+    if (submittingRef.current || cooldownSeconds > 0) return;
     submittingRef.current = true;
     setIsLoading(true);
 
@@ -150,6 +170,13 @@ export default function LoginPage() {
       router.push(redirectTo);
     } catch (error: unknown) {
       console.error("Login error:", error);
+      if (isAxiosError(error) && error.response?.status === 429) {
+        setCooldownSeconds(
+          getRateLimitRetrySeconds(
+            error.response.headers as Record<string, unknown>,
+          ) || 60,
+        );
+      }
       toast.error("Login failed", {
         description: getLoginErrorMessage(error),
       });
@@ -255,7 +282,7 @@ export default function LoginPage() {
 
               <Button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || cooldownSeconds > 0}
                 className={cn(
                   "mt-2 h-12 w-full rounded-2xl border border-[#172554]/20 text-base font-medium text-white",
                   "bg-[#1e3a8a] shadow-[0_14px_36px_rgba(30,58,138,0.35)]",
@@ -268,6 +295,8 @@ export default function LoginPage() {
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Signing in...
                   </>
+                ) : cooldownSeconds > 0 ? (
+                  <>Try again in {cooldownSeconds}s</>
                 ) : (
                   <>
                     <LogIn className="mr-2 h-4 w-4" />

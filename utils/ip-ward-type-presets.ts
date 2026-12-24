@@ -1,7 +1,7 @@
 export const IP_WARD_TYPE_OPTIONS = [
   { value: "general", label: "General" },
   { value: "icu", label: "ICU" },
-  { value: "private", label: "Private" },
+  { value: "private", label: "Private Room" },
   { value: "semi_private", label: "Semi-Private" },
   { value: "nicu", label: "NICU" },
   { value: "picu", label: "PICU" },

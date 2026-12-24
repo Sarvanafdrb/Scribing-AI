@@ -28,6 +28,7 @@ describe("api proxy client IP forwarding", () => {
     assert.equal(outgoing.get("x-forwarded-for"), "198.51.100.20, 10.1.1.1");
     assert.equal(outgoing.get("x-real-ip"), "198.51.100.20");
     assert.equal(outgoing.get("x-client-ip"), "198.51.100.20");
+    assert.equal(outgoing.get("x-vercel-forwarded-for"), "198.51.100.20");
   });
 
   it("does not invent an IP when none is present", () => {

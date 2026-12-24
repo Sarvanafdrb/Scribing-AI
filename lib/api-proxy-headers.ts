@@ -46,5 +46,6 @@ export const applyClientIpForwardingHeaders = (
   if (clientIp) {
     headers.set("x-real-ip", clientIp);
     headers.set("x-client-ip", clientIp);
+    headers.set("x-vercel-forwarded-for", clientIp);
   }
 };

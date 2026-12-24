@@ -3,8 +3,10 @@ import {
   SURGERY_CATEGORIES,
   SURGERY_EQUIPMENT_CONDITIONS,
   SURGERY_STATUSES,
+  SURGERY_ATTACHMENT_CATEGORIES,
   SURGERY_TEAM_ROLES,
   SURGERY_TYPE_OPTIONS,
+  type SurgeryDocumentation,
   type SurgeryStatus,
 } from "@/types/surgery.types";
 
@@ -151,5 +153,128 @@ export const fromDateTimeLocalInput = (value?: string) => {
 
 export const createClientReferenceId = (prefix: string) =>
   `${prefix}-${crypto.randomUUID()}`;
+
+export const formatSurgeryDurationMinutes = (minutes?: number | null) => {
+  if (minutes == null || Number.isNaN(minutes)) return "—";
+  const total = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  const mins = total % 60;
+  if (hours <= 0) return `${mins} min`;
+  if (mins === 0) return `${hours} hr`;
+  return `${hours} hr ${mins} min`;
+};
+
+export const isActualEndAfterStart = (
+  start?: string | null,
+  end?: string | null,
+) => {
+  if (!start || !end) return true;
+  const startMs = new Date(start).getTime();
+  const endMs = new Date(end).getTime();
+  if (Number.isNaN(startMs) || Number.isNaN(endMs)) return false;
+  return endMs > startMs;
+};
+
+const isFiniteVitalInput = (value?: string) => {
+  if (!value?.trim()) return false;
+  return Number.isFinite(Number(value));
+};
+
+export const hasInvalidSurgeryVitalInput = (input: {
+  temperature?: string;
+  systolic?: string;
+  diastolic?: string;
+  heartRate?: string;
+  spo2?: string;
+  weight?: string;
+  respiratoryRate?: string;
+}) =>
+  [
+    input.temperature,
+    input.systolic,
+    input.diastolic,
+    input.heartRate,
+    input.spo2,
+    input.weight,
+    input.respiratoryRate,
+  ].some((value) => Boolean(value?.trim()) && !isFiniteVitalInput(value));
+
+export const hasSurgeryVitalValue = (input: {
+  temperature?: string;
+  systolic?: string;
+  diastolic?: string;
+  heartRate?: string;
+  spo2?: string;
+  weight?: string;
+  respiratoryRate?: string;
+}) =>
+  Boolean(
+    isFiniteVitalInput(input.temperature) ||
+      isFiniteVitalInput(input.systolic) ||
+      isFiniteVitalInput(input.diastolic) ||
+      isFiniteVitalInput(input.heartRate) ||
+      isFiniteVitalInput(input.spo2) ||
+      isFiniteVitalInput(input.weight) ||
+      isFiniteVitalInput(input.respiratoryRate),
+  );
+
+export const canMutateSurgeryExecution = (status: SurgeryStatus) =>
+  status !== "finalized" && status !== "cancelled";
+
+export const canMutateSurgeryDocumentation = (status: SurgeryStatus) =>
+  status !== "finalized" && status !== "cancelled";
+
+export const SURGERY_ATTACHMENT_CATEGORY_LABELS: Record<
+  (typeof SURGERY_ATTACHMENT_CATEGORIES)[number],
+  string
+> = {
+  operative_notes: "Operative notes",
+  anaesthesia_records: "Anaesthesia records",
+  consent_forms: "Consent forms",
+  investigation_reports: "Investigation reports",
+  imaging_reports: "Imaging reports",
+  post_operative_reports: "Post-operative reports",
+  other: "Other documents",
+};
+
+export const SURGERY_DOCUMENTATION_REQUIRED_FIELDS: Array<{
+  key: keyof SurgeryDocumentation;
+  label: string;
+}> = [
+  { key: "preOperativeDiagnosis", label: "Pre-operative diagnosis" },
+  { key: "postOperativeDiagnosis", label: "Post-operative diagnosis" },
+  { key: "procedurePerformed", label: "Surgery/procedure performed" },
+  { key: "indicationForSurgery", label: "Indication for surgery" },
+  { key: "operativeFindings", label: "Operative findings" },
+  { key: "procedureDescription", label: "Procedure description" },
+  { key: "anaesthesiaDetails", label: "Anaesthesia details" },
+  { key: "surgeonAndTeamDetails", label: "Surgeon and supporting team details" },
+  { key: "postOperativeCondition", label: "Post-operative condition" },
+  { key: "postOperativeInstructions", label: "Post-operative instructions" },
+  { key: "caseSummary", label: "Case summary" },
+];
+
+export const getMissingSurgeryDocumentationFields = (
+  documentation: Partial<SurgeryDocumentation>,
+) =>
+  SURGERY_DOCUMENTATION_REQUIRED_FIELDS.filter((field) => {
+    const value = documentation[field.key];
+    return typeof value !== "string" || !value.trim();
+  }).map((field) => field.label);
+
+export const isDoctorCapableSurgeryUser = (input: {
+  isSuperAdmin?: boolean;
+  roleName?: string | null;
+  currentUserId?: string;
+  primarySurgeonId?: string;
+}) => {
+  if (input.isSuperAdmin) return true;
+  if ((input.roleName || "").trim().toLowerCase() === "doctor") return true;
+  return Boolean(
+    input.currentUserId &&
+      input.primarySurgeonId &&
+      input.currentUserId === input.primarySurgeonId,
+  );
+};
 
 export { SURGERY_STATUSES };

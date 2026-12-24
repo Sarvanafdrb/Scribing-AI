@@ -21,4 +21,12 @@ export const surgeryKeys = {
     [...surgeryKeys.all, "consumables", surgeryId] as const,
   equipment: (surgeryId: string) =>
     [...surgeryKeys.all, "equipment", surgeryId] as const,
+  execution: (surgeryId: string) =>
+    [...surgeryKeys.all, "execution", surgeryId] as const,
+  vitals: (surgeryId: string) =>
+    [...surgeryKeys.all, "vitals", surgeryId] as const,
+  documentation: (surgeryId: string) =>
+    [...surgeryKeys.all, "documentation", surgeryId] as const,
+  attachments: (surgeryId: string) =>
+    [...surgeryKeys.all, "attachments", surgeryId] as const,
 };

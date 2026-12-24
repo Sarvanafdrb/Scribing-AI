@@ -107,6 +107,14 @@ export interface Surgery {
   cancellationReason?: string;
   cancelledAt?: string | null;
   allowedNextStatuses: SurgeryStatus[];
+  actualStartAt?: string | null;
+  actualEndAt?: string | null;
+  actualDurationMinutes?: number | null;
+  bloodUnitsUsed?: number | null;
+  complications?: string;
+  executionNotes?: string;
+  doctorApprovedBy?: string | null;
+  doctorApprovedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -294,4 +302,153 @@ export interface SurgeryEquipmentUsage {
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface SurgeryVitals {
+  temperature?: number | null;
+  bloodPressure?: {
+    systolic?: number | null;
+    diastolic?: number | null;
+  } | null;
+  heartRate?: number | null;
+  spo2?: number | null;
+  weight?: number | null;
+}
+
+export interface SurgeryExecution {
+  surgeryId: string;
+  organizationId: string;
+  patientId: string;
+  encounterId: string;
+  status: SurgeryStatus;
+  actualStartAt?: string | null;
+  actualEndAt?: string | null;
+  actualDurationMinutes?: number | null;
+  bloodUnitsUsed?: number | null;
+  complications?: string;
+  executionNotes?: string;
+}
+
+export interface UpdateSurgeryExecutionData {
+  actualStartAt?: string | null;
+  actualEndAt?: string | null;
+  bloodUnitsUsed?: number | null;
+  complications?: string;
+  executionNotes?: string;
+}
+
+export interface SurgeryVitalReading {
+  id: string;
+  surgeryId: string;
+  organizationId: string;
+  patientId: string;
+  encounterId: string;
+  recordedAt: string;
+  vitals: SurgeryVitals;
+  respiratoryRate?: number | null;
+  notes?: string;
+  recordedBy?: {
+    id: string;
+    fullName: string;
+  } | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SaveSurgeryVitalReadingData {
+  recordedAt?: string | null;
+  vitals?: SurgeryVitals | null;
+  respiratoryRate?: number | null;
+  notes?: string;
+}
+
+export const SURGERY_DOCUMENTATION_STATUSES = ["draft", "confirmed"] as const;
+export type SurgeryDocumentationStatus =
+  (typeof SURGERY_DOCUMENTATION_STATUSES)[number];
+
+export interface SurgeryAuditActor {
+  id: string;
+  name: string;
+}
+
+export interface SurgeryDocumentation {
+  id: string | null;
+  organizationId: string;
+  surgeryId: string;
+  patientId: string;
+  encounterId: string;
+  surgeryStatus: SurgeryStatus;
+  persisted: boolean;
+  documentationStatus: SurgeryDocumentationStatus;
+  preOperativeDiagnosis: string;
+  postOperativeDiagnosis: string;
+  procedurePerformed: string;
+  indicationForSurgery: string;
+  operativeFindings: string;
+  procedureDescription: string;
+  anaesthesiaDetails: string;
+  surgeonAndTeamDetails: string;
+  materialsAndEquipmentUsed: string;
+  bloodUnitsUsed?: number | null;
+  complications: string;
+  postOperativeCondition: string;
+  postOperativeInstructions: string;
+  additionalClinicalNotes: string;
+  caseSummary: string;
+  confirmedBy?: SurgeryAuditActor | null;
+  confirmedAt?: string | null;
+  createdBy?: SurgeryAuditActor | null;
+  updatedBy?: SurgeryAuditActor | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  doctorApprovedBy?: string | null;
+  doctorApprovedAt?: string | null;
+}
+
+export interface UpdateSurgeryDocumentationData {
+  preOperativeDiagnosis?: string;
+  postOperativeDiagnosis?: string;
+  procedurePerformed?: string;
+  indicationForSurgery?: string;
+  operativeFindings?: string;
+  procedureDescription?: string;
+  anaesthesiaDetails?: string;
+  surgeonAndTeamDetails?: string;
+  materialsAndEquipmentUsed?: string;
+  bloodUnitsUsed?: number | null;
+  complications?: string;
+  postOperativeCondition?: string;
+  postOperativeInstructions?: string;
+  additionalClinicalNotes?: string;
+  caseSummary?: string;
+}
+
+export const SURGERY_ATTACHMENT_CATEGORIES = [
+  "operative_notes",
+  "anaesthesia_records",
+  "consent_forms",
+  "investigation_reports",
+  "imaging_reports",
+  "post_operative_reports",
+  "other",
+] as const;
+
+export type SurgeryAttachmentCategory =
+  (typeof SURGERY_ATTACHMENT_CATEGORIES)[number];
+
+export interface SurgeryAttachment {
+  id: string;
+  organizationId: string;
+  surgeryId: string;
+  patientId: string;
+  encounterId: string;
+  category: SurgeryAttachmentCategory;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  description?: string;
+  uploadedBy?: SurgeryAuditActor | null;
+  uploadedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }

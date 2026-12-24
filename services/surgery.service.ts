@@ -17,6 +17,14 @@ import type {
   SurgeryEquipmentUsage,
   SurgeryTeamRole,
   SurgeryEquipmentCondition,
+  SurgeryExecution,
+  UpdateSurgeryExecutionData,
+  SurgeryVitalReading,
+  SaveSurgeryVitalReadingData,
+  SurgeryDocumentation,
+  UpdateSurgeryDocumentationData,
+  SurgeryAttachment,
+  SurgeryAttachmentCategory,
 } from "@/types/surgery.types";
 
 export const surgeryService = {
@@ -294,5 +302,145 @@ export const surgeryService = {
       `/surgeries/${encodeURIComponent(surgeryId)}/equipment/${encodeURIComponent(equipmentId)}`,
     );
     return response.data.data as SurgeryEquipmentUsage;
+  },
+
+  getExecution: async (surgeryId: string): Promise<SurgeryExecution> => {
+    const response = await api.get(
+      `/surgeries/${encodeURIComponent(surgeryId)}/execution`,
+    );
+    return response.data.data as SurgeryExecution;
+  },
+
+  updateExecution: async (
+    surgeryId: string,
+    data: UpdateSurgeryExecutionData,
+  ): Promise<SurgeryExecution> => {
+    const response = await api.patch(
+      `/surgeries/${encodeURIComponent(surgeryId)}/execution`,
+      data,
+    );
+    return response.data.data as SurgeryExecution;
+  },
+
+  listVitals: async (surgeryId: string): Promise<SurgeryVitalReading[]> => {
+    const response = await api.get(
+      `/surgeries/${encodeURIComponent(surgeryId)}/vitals`,
+    );
+    return (response.data.data || []) as SurgeryVitalReading[];
+  },
+
+  addVital: async (
+    surgeryId: string,
+    data: SaveSurgeryVitalReadingData,
+  ): Promise<SurgeryVitalReading> => {
+    const response = await api.post(
+      `/surgeries/${encodeURIComponent(surgeryId)}/vitals`,
+      data,
+    );
+    return response.data.data as SurgeryVitalReading;
+  },
+
+  updateVital: async (
+    surgeryId: string,
+    vitalId: string,
+    data: SaveSurgeryVitalReadingData,
+  ): Promise<SurgeryVitalReading> => {
+    const response = await api.patch(
+      `/surgeries/${encodeURIComponent(surgeryId)}/vitals/${encodeURIComponent(vitalId)}`,
+      data,
+    );
+    return response.data.data as SurgeryVitalReading;
+  },
+
+  deleteVital: async (
+    surgeryId: string,
+    vitalId: string,
+  ): Promise<{ id: string }> => {
+    const response = await api.delete(
+      `/surgeries/${encodeURIComponent(surgeryId)}/vitals/${encodeURIComponent(vitalId)}`,
+    );
+    return response.data.data as { id: string };
+  },
+
+  getDocumentation: async (
+    surgeryId: string,
+  ): Promise<SurgeryDocumentation> => {
+    const response = await api.get(
+      `/surgeries/${encodeURIComponent(surgeryId)}/documentation`,
+    );
+    return response.data.data as SurgeryDocumentation;
+  },
+
+  updateDocumentation: async (
+    surgeryId: string,
+    data: UpdateSurgeryDocumentationData,
+  ): Promise<SurgeryDocumentation> => {
+    const response = await api.patch(
+      `/surgeries/${encodeURIComponent(surgeryId)}/documentation`,
+      data,
+    );
+    return response.data.data as SurgeryDocumentation;
+  },
+
+  confirmDocumentation: async (
+    surgeryId: string,
+  ): Promise<SurgeryDocumentation> => {
+    const response = await api.post(
+      `/surgeries/${encodeURIComponent(surgeryId)}/documentation/confirm`,
+    );
+    return response.data.data as SurgeryDocumentation;
+  },
+
+  listAttachments: async (surgeryId: string): Promise<SurgeryAttachment[]> => {
+    const response = await api.get(
+      `/surgeries/${encodeURIComponent(surgeryId)}/attachments`,
+    );
+    return (response.data.data || []) as SurgeryAttachment[];
+  },
+
+  uploadAttachment: async (
+    surgeryId: string,
+    input: {
+      file: File;
+      category: SurgeryAttachmentCategory;
+      description?: string;
+    },
+  ): Promise<SurgeryAttachment> => {
+    const formData = new FormData();
+    formData.append("file", input.file);
+    formData.append("category", input.category);
+    if (input.description?.trim()) {
+      formData.append("description", input.description.trim());
+    }
+    const response = await api.post(
+      `/surgeries/${encodeURIComponent(surgeryId)}/attachments`,
+      formData,
+    );
+    return response.data.data as SurgeryAttachment;
+  },
+
+  downloadAttachment: async (
+    surgeryId: string,
+    attachmentId: string,
+    options?: { download?: boolean },
+  ): Promise<Blob> => {
+    const response = await api.get(
+      `/surgeries/${encodeURIComponent(surgeryId)}/attachments/${encodeURIComponent(attachmentId)}/file`,
+      {
+        params: options?.download ? { download: "1" } : undefined,
+        responseType: "blob",
+      },
+    );
+    return response.data as Blob;
+  },
+
+  deleteAttachment: async (
+    surgeryId: string,
+    attachmentId: string,
+  ): Promise<{ id: string }> => {
+    const response = await api.delete(
+      `/surgeries/${encodeURIComponent(surgeryId)}/attachments/${encodeURIComponent(attachmentId)}`,
+    );
+    return response.data.data as { id: string };
   },
 };

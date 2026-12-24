@@ -19,13 +19,19 @@ import { SurgeryStatusBadge } from "@/components/surgery/SurgeryStatusBadge";
 import { SurgeryTeamSection } from "@/components/surgery/SurgeryTeamSection";
 import { SurgeryConsumablesSection } from "@/components/surgery/SurgeryConsumablesSection";
 import { SurgeryEquipmentSection } from "@/components/surgery/SurgeryEquipmentSection";
+import { SurgeryExecutionSection } from "@/components/surgery/SurgeryExecutionSection";
+import { SurgeryVitalsSection } from "@/components/surgery/SurgeryVitalsSection";
+import { SurgeryDocumentationSection } from "@/components/surgery/SurgeryDocumentationSection";
+import { SurgeryAttachmentsSection } from "@/components/surgery/SurgeryAttachmentsSection";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { useSurgery } from "@/hooks/surgery/useSurgeries";
 import { useSurgeryMutations } from "@/hooks/surgery/useSurgeryMutations";
 import type { SurgeryStatus } from "@/types/surgery.types";
 import {
   ANAESTHESIA_TYPE_LABELS,
+  canMutateSurgeryDocumentation,
   formatSurgeryDateTime,
+  isDoctorCapableSurgeryUser,
   SURGERY_CATEGORY_LABELS,
   SURGERY_STATUS_LABELS,
   SURGERY_TYPE_LABELS,
@@ -38,7 +44,8 @@ export default function SurgeryDetailsPage({
   params: Promise<{ surgeryId: string }>;
 }) {
   const { surgeryId } = use(params);
-  const { canViewSurgery, canEditSurgery } = useAccessControl();
+  const { canViewSurgery, canEditSurgery, isSuperAdmin, user, currentUserId } =
+    useAccessControl();
   const { data: surgery, isLoading, isError, error, refetch } =
     useSurgery(surgeryId);
   const { changeStatus } = useSurgeryMutations();
@@ -85,6 +92,16 @@ export default function SurgeryDetailsPage({
   const canEditIdentity =
     canEditSurgery() &&
     (surgery.status === "draft" || surgery.status === "scheduled");
+  const canEditDocumentation =
+    canEditSurgery() && canMutateSurgeryDocumentation(surgery.status);
+  const canConfirmDocumentation =
+    canEditDocumentation &&
+    isDoctorCapableSurgeryUser({
+      isSuperAdmin,
+      roleName: user?.roleName || user?.role?.name,
+      currentUserId,
+      primarySurgeonId: surgery.primarySurgeonId,
+    });
 
   const applyStatus = async (status: SurgeryStatus) => {
     if (status === "cancelled") {
@@ -217,6 +234,8 @@ export default function SurgeryDetailsPage({
             <TabsTrigger value="team">Surgical Team</TabsTrigger>
             <TabsTrigger value="consumables">Consumables</TabsTrigger>
             <TabsTrigger value="equipment">Equipment</TabsTrigger>
+            <TabsTrigger value="execution">Execution</TabsTrigger>
+            <TabsTrigger value="documentation">Documentation</TabsTrigger>
           </TabsList>
           <TabsContent value="team">
             <SurgeryTeamSection
@@ -234,6 +253,27 @@ export default function SurgeryDetailsPage({
             <SurgeryEquipmentSection
               surgeryId={surgery.id}
               canEdit={canMutateResources}
+            />
+          </TabsContent>
+          <TabsContent value="execution" className="space-y-6">
+            <SurgeryExecutionSection
+              surgeryId={surgery.id}
+              canEdit={canMutateResources}
+            />
+            <SurgeryVitalsSection
+              surgeryId={surgery.id}
+              canEdit={canMutateResources}
+            />
+          </TabsContent>
+          <TabsContent value="documentation" className="space-y-6">
+            <SurgeryDocumentationSection
+              surgeryId={surgery.id}
+              canEdit={canEditDocumentation}
+              canConfirm={canConfirmDocumentation}
+            />
+            <SurgeryAttachmentsSection
+              surgeryId={surgery.id}
+              canEdit={canEditDocumentation}
             />
           </TabsContent>
         </Tabs>

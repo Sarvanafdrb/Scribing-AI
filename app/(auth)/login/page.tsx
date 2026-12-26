@@ -133,7 +133,11 @@ export default function LoginPage() {
         throw new Error("Invalid response from server");
       }
 
-      setAuth(toPersistedAuthUser(normalizeAuthUser(user))!, accessToken, refreshToken);
+      setAuth(
+        toPersistedAuthUser(normalizeAuthUser(user))!,
+        accessToken,
+        refreshToken,
+      );
 
       try {
         const meResponse = await authService.getCurrentUser();
@@ -249,7 +253,9 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-800 transition hover:bg-white/70 hover:text-[#1e3a8a]"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                   >
                     {showPassword ? (
                       <EyeOff size={18} strokeWidth={2.25} />
@@ -259,7 +265,9 @@ export default function LoginPage() {
                   </button>
                 </div>
                 {errors.password && (
-                  <p className="text-sm text-red-600">{errors.password.message}</p>
+                  <p className="text-sm text-red-600">
+                    {errors.password.message}
+                  </p>
                 )}
               </div>
 
@@ -274,6 +282,7 @@ export default function LoginPage() {
                 </label>
                 <Link
                   href="/forgot-password"
+                  prefetch={false}
                   className="text-sm font-medium text-[#1e3a8a] transition hover:text-[#172554]"
                 >
                   Forgot password?
@@ -309,11 +318,21 @@ export default function LoginPage() {
             <div className="space-y-5" aria-hidden>
               <div className="space-y-2">
                 <div className="h-4 w-12 rounded bg-white/30" />
-                <div className={cn(glassFieldClass, "h-12 animate-pulse bg-white/30")} />
+                <div
+                  className={cn(
+                    glassFieldClass,
+                    "h-12 animate-pulse bg-white/30",
+                  )}
+                />
               </div>
               <div className="space-y-2">
                 <div className="h-4 w-16 rounded bg-white/30" />
-                <div className={cn(glassFieldClass, "h-12 animate-pulse bg-white/30")} />
+                <div
+                  className={cn(
+                    glassFieldClass,
+                    "h-12 animate-pulse bg-white/30",
+                  )}
+                />
               </div>
               <div className="h-4" />
               <div className="mt-2 h-12 animate-pulse rounded-2xl bg-[#1e3a8a]/40" />

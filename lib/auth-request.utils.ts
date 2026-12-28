@@ -39,6 +39,11 @@ export const shouldRetryUnauthorizedRequest = (
 
 export const shouldRetryRateLimitedRequest = () => false;
 
+export const MAX_API_WAKE_RETRIES = 8;
+
+export const shouldRetryApiWakingRequest = (retryCount = 0) =>
+  retryCount < MAX_API_WAKE_RETRIES;
+
 const readHeader = (
   headers: Record<string, unknown> | undefined,
   name: string,

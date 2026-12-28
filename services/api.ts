@@ -5,16 +5,25 @@ import { useWorkspaceStore } from "@/store/workspace.store";
 import { tokenService } from "@/services/token.service";
 import {
   isPublicAuthRequest as isPublicAuthRequestForBase,
+  shouldRetryApiWakingRequest,
   shouldRetryRateLimitedRequest,
   shouldRetryUnauthorizedRequest,
 } from "@/lib/auth-request.utils";
+import { isRenderHibernateLimited } from "@/lib/render-wake";
+import { wakeApiIfNeeded } from "@/lib/wake-api";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "/api/backend";
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
+  _wakeRetryCount?: number;
 };
+
+const wait = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 const isPublicAuthRequest = (url?: string) =>
   isPublicAuthRequestForBase(url, API_BASE_URL);
@@ -79,6 +88,23 @@ api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as RetriableRequestConfig | undefined;
+
+    if (
+      originalRequest &&
+      isRenderHibernateLimited(
+        error.response?.status || 0,
+        error.response?.headers as Record<string, unknown> | undefined,
+        error.response?.data,
+      )
+    ) {
+      const retryCount = originalRequest._wakeRetryCount || 0;
+      if (shouldRetryApiWakingRequest(retryCount)) {
+        originalRequest._wakeRetryCount = retryCount + 1;
+        await wakeApiIfNeeded();
+        await wait(Math.min(2000 * originalRequest._wakeRetryCount, 8000));
+        return api(originalRequest);
+      }
+    }
 
     if (error.response?.status === 429) {
       if (!shouldRetryRateLimitedRequest()) {

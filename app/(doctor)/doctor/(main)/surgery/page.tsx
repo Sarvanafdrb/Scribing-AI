@@ -50,7 +50,11 @@ export default function DoctorSurgeryPage() {
 
   const resetPage = () => setPage(1);
 
-  const dashboard = useSurgeryDashboard({ enabled: canViewSurgery() });
+  const dashboard = useSurgeryDashboard({
+    enabled: canViewSurgery(),
+    dateFrom: dateFrom || undefined,
+    dateTo: dateTo || undefined,
+  });
   const list = useSurgeries({
     search: debouncedSearch || undefined,
     status: status === "all" ? undefined : (status as SurgeryStatus),

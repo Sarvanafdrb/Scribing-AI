@@ -123,25 +123,59 @@ export const SURGERY_EQUIPMENT_CONDITION_LABELS: Record<
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-export const toSurgeryDateInput = (value?: string | null) => {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+export const DEFAULT_SURGERY_TIME_ZONE = "Asia/Kolkata";
+
+const zonedParts = (value: Date, timeZone: string) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(value);
+  const read = (type: string) =>
+    parts.find((part) => part.type === type)?.value || "";
+  return {
+    year: read("year"),
+    month: read("month"),
+    day: read("day"),
+    hour: read("hour") === "24" ? "00" : read("hour"),
+    minute: read("minute"),
+  };
 };
 
-export const toSurgeryTimeInput = (value?: string | null) => {
+export const toSurgeryDateInput = (
+  value?: string | null,
+  timeZone = DEFAULT_SURGERY_TIME_ZONE,
+) => {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const parts = zonedParts(date, timeZone);
+  return `${parts.year}-${parts.month}-${parts.day}`;
 };
+
+export const toSurgeryTimeInput = (
+  value?: string | null,
+  timeZone = DEFAULT_SURGERY_TIME_ZONE,
+) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = zonedParts(date, timeZone);
+  return `${parts.hour.padStart(2, "0")}:${parts.minute.padStart(2, "0")}`;
+};
+
+export const isOvernightSurgeryWindow = (startTime: string, endTime: string) =>
+  Boolean(startTime && endTime && endTime < startTime);
 
 export const toDateTimeLocalInput = (value?: string | null) => {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return `${toSurgeryDateInput(value)}T${toSurgeryTimeInput(value)}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
 export const fromDateTimeLocalInput = (value?: string) => {
@@ -219,7 +253,9 @@ export const hasSurgeryVitalValue = (input: {
   );
 
 export const canMutateSurgeryExecution = (status: SurgeryStatus) =>
-  status !== "finalized" && status !== "cancelled";
+  status === "in_progress" ||
+  status === "completed_pending_documentation" ||
+  status === "pending_doctor_approval";
 
 export const canMutateSurgeryDocumentation = (status: SurgeryStatus) =>
   status !== "finalized" && status !== "cancelled";

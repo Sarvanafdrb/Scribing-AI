@@ -48,10 +48,10 @@ describe("surgery frontend permissions", () => {
 });
 
 describe("surgery utils", () => {
-  it("formats schedule inputs from ISO timestamps", () => {
-    const iso = "2026-12-20T09:30:00.000Z";
-    assert.match(toSurgeryDateInput(iso), /^\d{4}-\d{2}-\d{2}$/);
-    assert.match(toSurgeryTimeInput(iso), /^\d{2}:\d{2}$/);
+  it("formats schedule inputs from ISO timestamps in the default org timezone", () => {
+    const iso = "2026-12-20T03:30:00.000Z";
+    assert.equal(toSurgeryDateInput(iso), "2026-12-20");
+    assert.equal(toSurgeryTimeInput(iso), "09:00");
   });
 
   it("creates unique client reference ids", () => {
@@ -97,6 +97,8 @@ describe("surgery execution utils", () => {
   });
 
   it("locks execution edits for finalized and cancelled surgeries", () => {
+    assert.equal(canMutateSurgeryExecution("scheduled"), false);
+    assert.equal(canMutateSurgeryExecution("ready_for_surgery"), false);
     assert.equal(canMutateSurgeryExecution("in_progress"), true);
     assert.equal(canMutateSurgeryExecution("finalized"), false);
     assert.equal(canMutateSurgeryExecution("cancelled"), false);

@@ -30,6 +30,7 @@ import type { SurgeryStatus } from "@/types/surgery.types";
 import {
   ANAESTHESIA_TYPE_LABELS,
   canMutateSurgeryDocumentation,
+  canMutateSurgeryExecution,
   formatSurgeryDateTime,
   isDoctorCapableSurgeryUser,
   SURGERY_CATEGORY_LABELS,
@@ -89,6 +90,8 @@ export default function SurgeryDetailsPage({
     canEditSurgery() &&
     surgery.status !== "finalized" &&
     surgery.status !== "cancelled";
+  const canEditExecution =
+    canEditSurgery() && canMutateSurgeryExecution(surgery.status);
   const canEditIdentity =
     canEditSurgery() &&
     (surgery.status === "draft" || surgery.status === "scheduled");
@@ -258,11 +261,11 @@ export default function SurgeryDetailsPage({
           <TabsContent value="execution" className="space-y-6">
             <SurgeryExecutionSection
               surgeryId={surgery.id}
-              canEdit={canMutateResources}
+              canEdit={canEditExecution}
             />
             <SurgeryVitalsSection
               surgeryId={surgery.id}
-              canEdit={canMutateResources}
+              canEdit={canEditExecution}
             />
           </TabsContent>
           <TabsContent value="documentation" className="space-y-6">

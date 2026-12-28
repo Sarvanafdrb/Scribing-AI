@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +33,7 @@ import {
 } from "@/types/surgery.types";
 import {
   ANAESTHESIA_TYPE_LABELS,
+  isOvernightSurgeryWindow,
   SURGERY_CATEGORY_LABELS,
   SURGERY_TYPE_LABELS,
   toSurgeryDateInput,
@@ -105,6 +107,7 @@ export function SurgeryForm({
   const { createSurgery, updateSurgery } = useSurgeryMutations();
   const [form, setForm] = useState<FormState>(() => formFromSurgery(surgery));
   const [error, setError] = useState("");
+  const errorRef = useRef<HTMLParagraphElement>(null);
 
   const { data: admissions = [], isLoading: admissionsLoading } =
     useSurgeryIpAdmissions(surgery ? undefined : form.patientId);
@@ -115,35 +118,73 @@ export function SurgeryForm({
 
   const staffOptions = useMemo(
     () =>
-      staff.map((member) => ({
-        id: member.id,
-        label: `${member.fullName}${member.designation ? ` · ${member.designation}` : ""}`,
-      })),
+      staff
+        .filter((member) => {
+          const roleName = member.roleName?.trim() || "";
+          return /^doctor$/i.test(roleName) || /anaesth/i.test(roleName);
+        })
+        .map((member) => ({
+          id: member.id,
+          label: `${member.fullName}${member.designation ? ` · ${member.designation}` : ""}`,
+        })),
     [staff],
   );
 
   const pending = createSurgery.isPending || updateSurgery.isPending;
+  const patientHasNoActiveAdmission =
+    !surgery &&
+    Boolean(form.patientId) &&
+    !admissionsLoading &&
+    admissions.length === 0;
+
+  useEffect(() => {
+    if (!error) return;
+    errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
+
+  const showError = (message: string) => {
+    setError(message);
+    toast.error(message);
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
-    if (
-      !form.patientId ||
-      !form.encounterId ||
-      !form.surgeryName.trim() ||
-      !form.surgeryType ||
-      !form.category ||
-      !form.surgeryDate ||
-      !form.startTime ||
-      !form.endTime ||
-      !form.operatingRoom.trim() ||
-      !form.preOperativeDiagnosis.trim() ||
-      !form.plannedProcedure.trim() ||
-      !form.primarySurgeonId ||
-      !form.anaesthesiologistId ||
-      !form.anaesthesiaType
-    ) {
-      setError("Complete all required surgery fields.");
+    const missing: string[] = [];
+    if (!surgery && !form.patientId) missing.push("patient");
+    if (!surgery && !form.encounterId) {
+      missing.push(
+        patientHasNoActiveAdmission
+          ? "active IP admission (this patient has none)"
+          : "active IP admission",
+      );
+    }
+    if (!form.surgeryName.trim()) missing.push("surgery name");
+    if (!form.surgeryType) missing.push("surgery type");
+    if (!form.category) missing.push("category");
+    if (!form.operatingRoom.trim()) missing.push("operating room");
+    if (!form.surgeryDate) missing.push("surgery date");
+    if (!form.startTime) missing.push("start time");
+    if (!form.endTime) missing.push("end time");
+    if (!form.primarySurgeonId) missing.push("primary surgeon");
+    if (!form.anaesthesiologistId) missing.push("anaesthesiologist");
+    if (!form.anaesthesiaType) missing.push("anaesthesia type");
+    if (!form.preOperativeDiagnosis.trim()) missing.push("pre-operative diagnosis");
+    if (!form.plannedProcedure.trim()) missing.push("planned procedure");
+    if (missing.length > 0) {
+      showError(`Complete the required fields: ${missing.join(", ")}.`);
+      return;
+    }
+    if (form.primarySurgeonId === form.anaesthesiologistId) {
+      showError("Primary surgeon and anaesthesiologist must be different staff members.");
+      return;
+    }
+    if (form.startTime === form.endTime) {
+      showError("Surgery end time must be different from the start time.");
+      return;
+    }
+    if (!form.category || !form.anaesthesiaType) {
+      showError("Complete the required fields: category, anaesthesia type.");
       return;
     }
 
@@ -243,9 +284,10 @@ export function SurgeryForm({
                 ))}
               </SelectContent>
             </Select>
-            {form.patientId && !admissionsLoading && admissions.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                No active IP admission found for this patient.
+            {patientHasNoActiveAdmission ? (
+              <p className="text-xs text-destructive">
+                This patient has no active IP admission. Admit the patient
+                before scheduling a surgery.
               </p>
             ) : null}
           </div>
@@ -347,6 +389,12 @@ export function SurgeryForm({
             />
           </div>
         </div>
+        {isOvernightSurgeryWindow(form.startTime, form.endTime) ? (
+          <p className="text-xs text-muted-foreground md:col-span-2">
+            End time is earlier than start time, so this surgery is treated as
+            ending the next day.
+          </p>
+        ) : null}
         <div className="space-y-2">
           <Label>Primary surgeon</Label>
           <Select
@@ -426,7 +474,11 @@ export function SurgeryForm({
         />
       </div>
 
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? (
+        <p ref={errorRef} className="text-sm font-medium text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         <Button

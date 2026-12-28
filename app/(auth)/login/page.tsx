@@ -24,6 +24,8 @@ import { useMounted } from "@/hooks/useMounted";
 import { cn } from "@/lib/utils";
 import { strictEmailSchema } from "@/lib/validation";
 import { getRateLimitRetrySeconds } from "@/lib/auth-request.utils";
+import { isRenderHibernateLimited } from "@/lib/render-wake";
+import { wakeApiIfNeeded } from "@/lib/wake-api";
 
 const loginSchema = z.object({
   email: strictEmailSchema,
@@ -44,6 +46,16 @@ const getLoginErrorMessage = (error: unknown): string => {
 
     const status = error.response.status;
     const message = (error.response.data as { message?: string })?.message;
+
+    if (
+      isRenderHibernateLimited(
+        status,
+        error.response.headers as Record<string, unknown>,
+        error.response.data,
+      )
+    ) {
+      return "The server is waking up. Please wait a few seconds and try again.";
+    }
 
     if (status === 429) {
       const retrySeconds = getRateLimitRetrySeconds(
@@ -92,6 +104,10 @@ export default function LoginPage() {
   const mounted = useMounted();
 
   useEffect(() => {
+    void wakeApiIfNeeded();
+  }, []);
+
+  useEffect(() => {
     if (cooldownSeconds <= 0) return;
     const timer = window.setInterval(() => {
       setCooldownSeconds((current) => Math.max(current - 1, 0));
@@ -118,6 +134,7 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
+      await wakeApiIfNeeded();
       const result = await authService.login({
         email: data.email,
         password: data.password,
@@ -174,7 +191,15 @@ export default function LoginPage() {
       router.push(redirectTo);
     } catch (error: unknown) {
       console.error("Login error:", error);
-      if (isAxiosError(error) && error.response?.status === 429) {
+      if (
+        isAxiosError(error) &&
+        error.response?.status === 429 &&
+        !isRenderHibernateLimited(
+          error.response.status,
+          error.response.headers as Record<string, unknown>,
+          error.response.data,
+        )
+      ) {
         setCooldownSeconds(
           getRateLimitRetrySeconds(
             error.response.headers as Record<string, unknown>,

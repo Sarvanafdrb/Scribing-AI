@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   getRateLimitRetrySeconds,
   isPublicAuthRequest,
+  shouldRetryApiWakingRequest,
   shouldRetryRateLimitedRequest,
   shouldRetryUnauthorizedRequest,
 } from "../lib/auth-request.utils";
@@ -42,6 +43,12 @@ describe("auth request retry rules", () => {
 
   it("does not retry 429 responses", () => {
     assert.equal(shouldRetryRateLimitedRequest(), false);
+  });
+
+  it("retries Render wake refusals a limited number of times", () => {
+    assert.equal(shouldRetryApiWakingRequest(0), true);
+    assert.equal(shouldRetryApiWakingRequest(7), true);
+    assert.equal(shouldRetryApiWakingRequest(8), false);
   });
 
   it("reads retry delay from rate-limit headers", () => {
